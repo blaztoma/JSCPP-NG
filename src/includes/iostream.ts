@@ -383,7 +383,7 @@ export = {
                     l.members.failbit.value = 1;
                 }
 
-                if (!is_raw) {
+                if (!is_raw && rt.config.printStdin === true) {
                     unixapi.write(rt, [], variables.arithmeticNum("I32", unixapi.FD_STDOUT, null), oldiptr, variables.arithmeticNum("I32", sizeUntilNull(rt, oldiptr), null));
                 }
 
@@ -449,7 +449,7 @@ export = {
                 variables.indexPointerAssign(rt, s.members._ptr, memory, 0);
                 s.members._size.value = cnt;
 
-                if (!is_raw) {
+                if (!is_raw && rt.config.printStdin === true) {
                     unixapi.write(rt, [], variables.arithmeticNum("I32", unixapi.FD_STDOUT, null), oldiptr, variables.arithmeticNum("I32", sizeUntilNull(rt, oldiptr), null));
                 }
 

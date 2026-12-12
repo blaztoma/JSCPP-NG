@@ -442,6 +442,10 @@ If you want to run C++ programs effciently, compile your C++ code to [LLVM-bitco
 
 See current progress in [_includes_](src/includes) folder.
 
+Validated Blockly C++17 support and test commands are documented in
+[text, lists and dictionaries](docs/blockly-core-support.md) and
+[tables and statistics](docs/tables-support.md).
+
 * algorithm 
   * sort
   * find

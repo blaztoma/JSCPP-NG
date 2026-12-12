@@ -1,4 +1,5 @@
 import { InitializerListVariable } from "../initializer_list";
+import { reverseIterator } from "../shared/reverse_iterator";
 import { asResult } from "../interpreter";
 import { CRuntime, MemberFactory, TypeMappingFunction } from "../rt";
 import * as common from "../shared/common";
@@ -107,30 +108,19 @@ export = {
                     return vec;
                 }
             },
-            // TODO: Uncomment this when TypeCheck matching is fixed
-            /*{
+            {
                 op: "o(_ctor)",
                 type: "!ParamObject FUNCTION CLASS vector < ?0 > ( I32 CLREF ?0 )",
-                *default(rt: CRuntime, templateTypes: [VectorType<ObjectType>], count: InitArithmeticVariable, value: Variable): Gen<VectorVariable<Variable>> {
-                    const thisType = variables.classType("vector", [templateTypes[0].templateSpec[0]], null);
-                    const vec = yield* rt.defaultValue2(thisType, "SELF") as Gen<VectorVariable<Variable>>;
-                    const amount = rt.arithmeticValue(count);
-                    let newcap = Math.max(vec.members._cap.value * 2, 8);
-                    while (amount > newcap) {
-                        newcap *= 2;
-                    }
-                    const _pointeeType: ObjectType = vec.members._ptr.t.pointee;
-                    const newMemory = variables.arrayMemory<Variable>(_pointeeType, []);
-                    for (let i = 0; i < newcap; i++) {
-                        const cell = variables.clone(rt, value, { array: newMemory, index: i });
-                        newMemory.values.push(cell);
-                    }
-                    vec.members._ptr.pointee = newMemory;
-                    vec.members._cap.value = newcap;
-                    vec.members._sz.value += amount;
+                *default(rt: CRuntime, templateTypes, count: InitArithmeticNumVariable, value: Variable): Gen<VectorVariable<Variable>> {
+                    const type = templateTypes[0] as VectorType<ObjectType>;
+                    if (count.value < 0) rt.raiseException("vector: negative size");
+                    const vec = yield* rt.defaultValue2(type, "SELF") as Gen<VectorVariable<Variable>>;
+                    yield* _grow(rt, vec, count.value);
+                    const memory = vec.members._ptr.pointee;
+                    for (let i = 0; i < count.value; i++) memory.values[i] = variables.clone(rt, value, {array: memory, index: i}, false, true);
                     return vec;
                 }
-            }*/
+            }
         ];
 
         rt.explicitListInitTable["vector"] = ((vec: VectorType<ObjectType>) => vec.templateSpec[0]) as TypeMappingFunction;
@@ -180,6 +170,31 @@ export = {
             },
         ]);
         common.regMemberFuncs(rt, "vector", [
+            {
+                op: "assign", type: "!ParamObject FUNCTION VOID ( LREF CLASS vector < ?0 > PTR ?0 PTR ?0 )",
+                default(rt, _types, ...args) {
+                    const vec = args[0] as VectorVariable<Variable>;
+                    const first = variables.asTrueIndexPointer(args[1]) ?? rt.raiseException("vector::assign: invalid first iterator");
+                    const last = variables.asTrueIndexPointer(args[2]) ?? rt.raiseException("vector::assign: invalid last iterator");
+                    if (first.pointee !== last.pointee || first.index < 0 || last.index < first.index || last.index > first.pointee.values.length) rt.raiseException("vector::assign: invalid range");
+                    const memory = variables.arrayMemory<Variable>(vec.t.templateSpec[0], []);
+                    for (let i = first.index; i < last.index; i++) memory.values.push(variables.clone(rt,
+                        rt.unbound(variables.arrayMember(first.pointee, i) as MaybeUnboundVariable), {array: memory, index: i - first.index}, false, true));
+                    vec.members._ptr = variables.indexPointer(memory, 0, false, "SELF");
+                    vec.members._sz.value = vec.members._cap.value = memory.values.length;
+                    return "VOID";
+                }
+            },
+            ...["rbegin", "rend"].flatMap(op => [true, false].map(isConst => ({
+                op, type: `!ParamObject FUNCTION CLASS reverse_iterator < PTR ?0 > ( ${isConst ? "CLREF" : "LREF"} CLASS vector < ?0 > )`,
+                isOverrideOf: isConst ? undefined : "!ParamObject FUNCTION CLASS reverse_iterator < PTR ?0 > ( CLREF CLASS vector < ?0 > )",
+                default(rt: CRuntime, _types: unknown, ...args: Variable[]): Variable {
+                    const vec = args[0] as VectorVariable<Variable>;
+                    const pointer = variables.indexPointer(vec.members._ptr.pointee,
+                        vec.members._ptr.index + (op === "rbegin" ? vec.members._sz.value : 0), false, null);
+                    return reverseIterator(pointer, isConst);
+                }
+            }))),
             ...[true, false].map(isConst => ({op: "at",
                 type: `!ParamObject FUNCTION ${isConst ? "CLREF" : "LREF"} ?0 ( ${isConst ? "CLREF" : "LREF"} CLASS vector < ?0 > I32 )`,
                 isOverrideOf: isConst ? undefined : "!ParamObject FUNCTION CLREF ?0 ( CLREF CLASS vector < ?0 > I32 )",
@@ -375,19 +390,21 @@ export = {
             },
             {
                 op: "back",
-                type: "!ParamObject FUNCTION LREF ?0 ( CLREF CLASS vector < ?0 > )",
+                type: "!ParamObject FUNCTION CLREF ?0 ( CLREF CLASS vector < ?0 > )",
                 default(rt: CRuntime, _templateTypes, ...args: Variable[]): Variable {
                     const [vec] = args as [VectorVariable<Variable>];
                     const sz = vec.members._sz.value;
                     if (sz === 0) {
                         rt.raiseException("vector::back(): vector is empty");
                     }
-                    return variables.arrayMember(vec.members._ptr.pointee, vec.members._ptr.index + sz - 1) as Variable;
+                    const value = rt.unbound(variables.arrayMember(vec.members._ptr.pointee, vec.members._ptr.index + sz - 1) as MaybeUnboundVariable);
+                    return {...value, isConst: true} as Variable;
                 }
             },
             {
                 op: "back",
                 type: "!ParamObject FUNCTION LREF ?0 ( LREF CLASS vector < ?0 > )",
+                isOverrideOf: "!ParamObject FUNCTION CLREF ?0 ( CLREF CLASS vector < ?0 > )",
                 default(rt: CRuntime, _templateTypes, ...args: Variable[]): Variable {
                     const [vec] = args as [VectorVariable<Variable>];
                     const sz = vec.members._sz.value;
@@ -399,18 +416,20 @@ export = {
             },
             {
                 op: "front",
-                type: "!ParamObject FUNCTION LREF ?0 ( CLREF CLASS vector < ?0 > )",
+                type: "!ParamObject FUNCTION CLREF ?0 ( CLREF CLASS vector < ?0 > )",
                 default(rt: CRuntime, _templateTypes, ...args: Variable[]): Variable {
                     const [vec] = args as [VectorVariable<Variable>];
                     if (vec.members._sz.value === 0) {
                         rt.raiseException("vector::front(): vector is empty");
                     }
-                    return variables.arrayMember(vec.members._ptr.pointee, vec.members._ptr.index) as Variable;
+                    const value = rt.unbound(variables.arrayMember(vec.members._ptr.pointee, vec.members._ptr.index) as MaybeUnboundVariable);
+                    return {...value, isConst: true} as Variable;
                 }
             },
             {
                 op: "front",
                 type: "!ParamObject FUNCTION LREF ?0 ( LREF CLASS vector < ?0 > )",
+                isOverrideOf: "!ParamObject FUNCTION CLREF ?0 ( CLREF CLASS vector < ?0 > )",
                 default(rt: CRuntime, _templateTypes, ...args: Variable[]): Variable {
                     const [vec] = args as [VectorVariable<Variable>];
                     if (vec.members._sz.value === 0) {

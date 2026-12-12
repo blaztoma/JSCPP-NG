@@ -1,0 +1,601 @@
+{
+  "source": "Shell testing/blockly-jscpp-core-review, 2026-12-12; unchanged C++17 programs",
+  "deferred": {
+    "text-full-unicode": "UTF-8 conversion option is a separate task",
+    "list-random-dependency": "Random support is a separate task",
+    "template-lambda-capture": "Capturing lambdas are outside this subset; rejection is tested separately"
+  },
+  "cases": [
+    {
+      "id": "text-full-default",
+      "kind": "generated",
+      "expected": "1\n3\na\n!\naba\nLABAS!\nlabas rytas\nLabas Rytas\nĄžuolas😀\n6\n\t labas \n\n  labas!\n"
+    },
+    {
+      "id": "list-full",
+      "kind": "generated",
+      "expected": "Pradinis sąrašas: [5, 2, 8, 2, 1]\nIlgis: 5\nAr tuščias: False\nSuma: 18\nMažiausias: 1\nDidžiausias: 8\nAr yra 8: True\nPirmo 2 pozicija: 1\nPaskutinio 2 pozicija: 3\nNerasto 9 pozicija: -1\nDalis nuo 1 iki 3: [2, 8, 2]\nDidėjančiai: [1, 2, 2, 5, 8]\nMažėjančiai: [8, 5, 2, 2, 1]\nPradinis nepakito: [5, 2, 8, 2, 1]\nPo įterpimo ir keitimo: [4, 7, 2, 8, 2, 1, 9]\nPaimtas paskutinis: 9\nPo pašalinimo: [7, 2, 8, 2, 1]\nSuma su ciklu: 20\nPirmas: 7\nVidurys: [2, 8, 2]\nPaskutinis: 1\nPakartotas: [3, 3, 3, 3]\nŽodžiai: [b, A, a, B, aa]\nPagal raidžių kodus: [A, B, a, aa, b]\nNeatsižvelgiant į dydį: [A, a, aa, b, B]\nAtvirkščiai be dydžio: [b, B, aa, A, a]\nSujungti: A | a | aa | b | B\nŽodžiai nepakito: [b, A, a, B, aa]\n"
+    },
+    {
+      "id": "dict-nested-full",
+      "kind": "generated",
+      "expected": "7 Ona 10000\n7 Jonas 10000\n5 Egle 5000\n"
+    },
+    {
+      "id": "text-join",
+      "kind": "generated",
+      "expected": "labas\n"
+    },
+    {
+      "id": "text-length",
+      "kind": "generated",
+      "expected": "7\n"
+    },
+    {
+      "id": "text-empty",
+      "kind": "generated",
+      "expected": "True\n"
+    },
+    {
+      "id": "text-search-FIRST-a",
+      "kind": "generated",
+      "expected": "1\n"
+    },
+    {
+      "id": "text-search-FIRST-z",
+      "kind": "generated",
+      "expected": "-1\n"
+    },
+    {
+      "id": "text-search-FIRST-empty",
+      "kind": "generated",
+      "expected": "0\n"
+    },
+    {
+      "id": "text-search-LAST-a",
+      "kind": "generated",
+      "expected": "3\n"
+    },
+    {
+      "id": "text-search-LAST-z",
+      "kind": "generated",
+      "expected": "-1\n"
+    },
+    {
+      "id": "text-search-LAST-empty",
+      "kind": "generated",
+      "expected": "5\n"
+    },
+    {
+      "id": "text-character-FIRST",
+      "kind": "generated",
+      "expected": "l\n"
+    },
+    {
+      "id": "text-character-LAST",
+      "kind": "generated",
+      "expected": "s\n"
+    },
+    {
+      "id": "text-character-FROM_START",
+      "kind": "generated",
+      "expected": "a\n"
+    },
+    {
+      "id": "text-character-FROM_END",
+      "kind": "generated",
+      "expected": "a\n"
+    },
+    {
+      "id": "text-substring-fixed",
+      "kind": "generated",
+      "expected": "aba\n"
+    },
+    {
+      "id": "text-substring-dynamic",
+      "kind": "generated",
+      "expected": "bas\n"
+    },
+    {
+      "id": "text-trim-LEFT",
+      "kind": "generated",
+      "expected": "labas  \n"
+    },
+    {
+      "id": "text-trim-RIGHT",
+      "kind": "generated",
+      "expected": "  labas\n"
+    },
+    {
+      "id": "text-trim-BOTH",
+      "kind": "generated",
+      "expected": "labas\n"
+    },
+    {
+      "id": "text-trim-only-spaces",
+      "kind": "generated",
+      "expected": "\n"
+    },
+    {
+      "id": "text-case-UPPERCASE",
+      "kind": "generated",
+      "expected": "LABAS RYTAS\n"
+    },
+    {
+      "id": "text-case-LOWERCASE",
+      "kind": "generated",
+      "expected": "labas rytas\n"
+    },
+    {
+      "id": "text-case-TITLECASE",
+      "kind": "generated",
+      "expected": "Labas Rytas\n"
+    },
+    {
+      "id": "text-case-unsigned-char",
+      "kind": "generated",
+      "expected": "labas\n"
+    },
+    {
+      "id": "text-pad-direct",
+      "kind": "generated",
+      "expected": "   labas\n"
+    },
+    {
+      "id": "text-pad-stored",
+      "kind": "generated",
+      "expected": "   labas\n"
+    },
+    {
+      "id": "text-number-format-stored",
+      "kind": "generated",
+      "expected": "2.50\n"
+    },
+    {
+      "id": "text-read-numbers",
+      "kind": "generated",
+      "expected": "[2, 3, 4]\n"
+    },
+    {
+      "id": "list-GET-FROM_START",
+      "kind": "generated",
+      "expected": "1\n[3, 1, 3, 2]\n"
+    },
+    {
+      "id": "list-GET_REMOVE-FROM_START",
+      "kind": "generated",
+      "expected": "1\n[3, 3, 2]\n"
+    },
+    {
+      "id": "list-REMOVE-FROM_START",
+      "kind": "generated",
+      "expected": "[3, 3, 2]\n"
+    },
+    {
+      "id": "list-GET-FROM_END",
+      "kind": "generated",
+      "expected": "3\n[3, 1, 3, 2]\n"
+    },
+    {
+      "id": "list-GET_REMOVE-FROM_END",
+      "kind": "generated",
+      "expected": "3\n[3, 1, 2]\n"
+    },
+    {
+      "id": "list-REMOVE-FROM_END",
+      "kind": "generated",
+      "expected": "[3, 1, 2]\n"
+    },
+    {
+      "id": "list-find-FIRST-3",
+      "kind": "generated",
+      "expected": "0\n"
+    },
+    {
+      "id": "list-find-FIRST-9",
+      "kind": "generated",
+      "expected": "-1\n"
+    },
+    {
+      "id": "list-find-LAST-3",
+      "kind": "generated",
+      "expected": "2\n"
+    },
+    {
+      "id": "list-find-LAST-9",
+      "kind": "generated",
+      "expected": "-1\n"
+    },
+    {
+      "id": "list-repeat-0",
+      "kind": "generated",
+      "expected": "[]\n"
+    },
+    {
+      "id": "list-repeat-3",
+      "kind": "generated",
+      "expected": "[7, 7, 7]\n"
+    },
+    {
+      "id": "list-repeat--2",
+      "kind": "generated",
+      "expected": "[]\n"
+    },
+    {
+      "id": "list-dynamic-repeat",
+      "kind": "generated",
+      "expected": "[7, 7, 7]\n"
+    },
+    {
+      "id": "list-sort-NUMERIC-1",
+      "kind": "generated",
+      "expected": "[1, 2, 3, 3]\n[3, 1, 3, 2]\n"
+    },
+    {
+      "id": "list-sort-TEXT-1",
+      "kind": "generated",
+      "expected": "[A, B, a, aa, b]\n[b, A, a, B, aa]\n"
+    },
+    {
+      "id": "list-sort-IGNORE_CASE-1",
+      "kind": "generated",
+      "expected": "[A, a, aa, b, B]\n[b, A, a, B, aa]\n"
+    },
+    {
+      "id": "list-sort-NUMERIC--1",
+      "kind": "generated",
+      "expected": "[3, 3, 2, 1]\n[3, 1, 3, 2]\n"
+    },
+    {
+      "id": "list-sort-TEXT--1",
+      "kind": "generated",
+      "expected": "[b, aa, a, B, A]\n[b, A, a, B, aa]\n"
+    },
+    {
+      "id": "list-sort-IGNORE_CASE--1",
+      "kind": "generated",
+      "expected": "[b, B, aa, A, a]\n[b, A, a, B, aa]\n"
+    },
+    {
+      "id": "list-fixed-slice",
+      "kind": "generated",
+      "expected": "[1, 3]\n"
+    },
+    {
+      "id": "list-dynamic-slice",
+      "kind": "generated",
+      "expected": "[3, 2]\n"
+    },
+    {
+      "id": "list-split",
+      "kind": "generated",
+      "expected": "[a, b, , c, ]\n"
+    },
+    {
+      "id": "list-join",
+      "kind": "generated",
+      "expected": "a|b\n"
+    },
+    {
+      "id": "list-numbers-int",
+      "kind": "generated",
+      "expected": "[2, 3, 4]\n"
+    },
+    {
+      "id": "list-numbers-float",
+      "kind": "generated",
+      "expected": "[2.0, 3.0, 4.0]\n"
+    },
+    {
+      "id": "list-float-output",
+      "kind": "generated",
+      "expected": "[1.25, 2.5]\n"
+    },
+    {
+      "id": "list-bool-output",
+      "kind": "generated",
+      "expected": "[True, False]\n"
+    },
+    {
+      "id": "list-singleton-SUM",
+      "kind": "generated",
+      "expected": "3\n"
+    },
+    {
+      "id": "list-singleton-MIN",
+      "kind": "generated",
+      "expected": "3\n"
+    },
+    {
+      "id": "list-singleton-MAX",
+      "kind": "generated",
+      "expected": "3\n"
+    },
+    {
+      "id": "dict-create-overwrite",
+      "kind": "generated",
+      "expected": "{b: 3, a: 1}\n"
+    },
+    {
+      "id": "dict-empty-set",
+      "kind": "generated",
+      "expected": "{x: 4}\n"
+    },
+    {
+      "id": "dict-delete-reinsert-order",
+      "kind": "generated",
+      "expected": "{a: 1, b: 4}\n"
+    },
+    {
+      "id": "dict-default-int",
+      "kind": "operation",
+      "expected": "1"
+    },
+    {
+      "id": "dict-default-double",
+      "kind": "operation",
+      "expected": "1"
+    },
+    {
+      "id": "dict-default-bool",
+      "kind": "operation",
+      "expected": "0"
+    },
+    {
+      "id": "dict-default-string",
+      "kind": "operation",
+      "expected": "1"
+    },
+    {
+      "id": "dict-default-vector",
+      "kind": "operation",
+      "expected": "4"
+    },
+    {
+      "id": "dict-default-record",
+      "kind": "operation",
+      "expected": "0"
+    },
+    {
+      "id": "dict-default-record-initializer",
+      "kind": "operation",
+      "expected": "7"
+    },
+    {
+      "id": "dict-insert-or-assign",
+      "kind": "operation",
+      "expected": "4"
+    },
+    {
+      "id": "dict-nested-default",
+      "kind": "operation",
+      "expected": "1"
+    },
+    {
+      "id": "dict-default-does-not-reset",
+      "kind": "operation",
+      "expected": "5 1"
+    },
+    {
+      "id": "template-clamp-int",
+      "kind": "operation",
+      "expected": "5"
+    },
+    {
+      "id": "template-min-int",
+      "kind": "operation",
+      "expected": "5"
+    },
+    {
+      "id": "template-clamp-long",
+      "kind": "operation",
+      "expected": "5"
+    },
+    {
+      "id": "template-min-long",
+      "kind": "operation",
+      "expected": "5"
+    },
+    {
+      "id": "template-clamp-long-long",
+      "kind": "operation",
+      "expected": "5"
+    },
+    {
+      "id": "template-min-long-long",
+      "kind": "operation",
+      "expected": "5"
+    },
+    {
+      "id": "template-greater-int",
+      "kind": "operation",
+      "expected": "1"
+    },
+    {
+      "id": "template-greater-string",
+      "kind": "operation",
+      "expected": "1"
+    },
+    {
+      "id": "template-nested-type",
+      "kind": "operation",
+      "expected": "2"
+    },
+    {
+      "id": "template-lambda-ref",
+      "kind": "operation",
+      "expected": "1"
+    },
+    {
+      "id": "template-lambda-value",
+      "kind": "operation",
+      "expected": "1"
+    },
+    {
+      "id": "template-lambda-local",
+      "kind": "operation",
+      "expected": "3"
+    },
+    {
+      "id": "template-lambda-arithmetic",
+      "kind": "operation",
+      "expected": "3"
+    },
+    {
+      "id": "template-lambda-return-call",
+      "kind": "operation",
+      "expected": "4"
+    },
+    {
+      "id": "template-lexicographical",
+      "kind": "operation",
+      "expected": "1"
+    },
+    {
+      "id": "template-clamp-deduced",
+      "kind": "operation",
+      "expected": "5"
+    },
+    {
+      "id": "list-count-value",
+      "kind": "operation",
+      "expected": "3 7"
+    },
+    {
+      "id": "list-begin-back-const",
+      "kind": "operation",
+      "expected": "1 3 3"
+    },
+    {
+      "id": "list-reverse-iterators",
+      "kind": "operation",
+      "expected": "2"
+    },
+    {
+      "id": "list-range-constructor",
+      "kind": "operation",
+      "expected": "2 7"
+    },
+    {
+      "id": "text-rfind-position",
+      "kind": "operation",
+      "expected": "2"
+    },
+    {
+      "id": "text-erase-offset",
+      "kind": "operation",
+      "expected": "las"
+    },
+    {
+      "id": "text-ostringstream",
+      "kind": "operation",
+      "expected": "2.50"
+    },
+    {
+      "id": "text-istringstream-literal",
+      "kind": "operation",
+      "expected": "5"
+    },
+    {
+      "id": "text-stringstream-write",
+      "kind": "operation",
+      "expected": "15"
+    },
+    {
+      "id": "text-binary-literals",
+      "kind": "operation",
+      "expected": "3 A"
+    },
+    {
+      "id": "dict-full",
+      "kind": "generated",
+      "input": "Jonas,Ona,Jonas,Petras\n",
+      "expected": "Vardai: Jonas: 2\nOna: 1\nPetras: 1\n"
+    },
+    {
+      "id": "list-GET-FIRST",
+      "kind": "generated",
+      "expected": "3\n[3, 1, 3, 2]\n"
+    },
+    {
+      "id": "list-GET_REMOVE-FIRST",
+      "kind": "generated",
+      "expected": "3\n[1, 3, 2]\n"
+    },
+    {
+      "id": "list-REMOVE-FIRST",
+      "kind": "generated",
+      "expected": "[1, 3, 2]\n"
+    },
+    {
+      "id": "list-GET-LAST",
+      "kind": "generated",
+      "expected": "2\n[3, 1, 3, 2]\n"
+    },
+    {
+      "id": "list-GET_REMOVE-LAST",
+      "kind": "generated",
+      "expected": "2\n[3, 1, 3]\n"
+    },
+    {
+      "id": "list-REMOVE-LAST",
+      "kind": "generated",
+      "expected": "[3, 1, 3]\n"
+    },
+    {
+      "id": "text-find-npos-size",
+      "kind": "operation",
+      "expected": "1"
+    },
+    {
+      "id": "text-substr-independent",
+      "kind": "operation",
+      "expected": "labas Xb"
+    },
+    {
+      "id": "text-substr-tail-independent",
+      "kind": "operation",
+      "expected": "lXbas abas"
+    },
+    {
+      "id": "text-find-position",
+      "kind": "operation",
+      "expected": "4"
+    },
+    {
+      "id": "list-front-mutable",
+      "kind": "operation",
+      "expected": "7"
+    },
+    {
+      "id": "list-back-const",
+      "kind": "operation",
+      "expected": "2"
+    },
+    {
+      "id": "list-pointer-minus",
+      "kind": "operation",
+      "expected": "2 2"
+    },
+    {
+      "id": "template-temporary-vector",
+      "kind": "operation",
+      "expected": "3"
+    },
+    {
+      "id": "template-greater-named",
+      "kind": "operation",
+      "expected": "1"
+    },
+    {
+      "id": "template-greater-named-sort",
+      "kind": "operation",
+      "expected": "3"
+    },
+    {
+      "id": "dict-initialize-map-ref",
+      "kind": "operation",
+      "expected": "3 9"
+    }
+  ]
+}

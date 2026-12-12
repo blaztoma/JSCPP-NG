@@ -1,0 +1,942 @@
+{
+  "date": "2026-12-12",
+  "branch": "codex/tables-statistics",
+  "baseCommit": "f588dab",
+  "runtime": {
+    "path": "dist/JSCPP.js",
+    "sha256": "7d319440bd4333702b079153f251f37dd7bac3660497c6d8b047327e72e91b64"
+  },
+  "compiler": "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.51.36231\\bin\\Hostx64\\x64\\cl.exe",
+  "baseline": {
+    "matches": 52,
+    "total": 118
+  },
+  "checks": {
+    "unchangedAuditSources": 118,
+    "originalGeneratedMatches": 71,
+    "originalOperationMatches": 47,
+    "additionalNativeMatches": 30,
+    "coreNativePassed": 148,
+    "coreNativeTotal": 148,
+    "coreRuntimeRejected": 10,
+    "runtimePassed": 376,
+    "runtimeTotal": 376,
+    "tableNativePassed": 135,
+    "tableNativeRejected": 5,
+    "classNativePassed": 22,
+    "shellAuditPassed": 30,
+    "legacyTotal": 57,
+    "legacyBaselinePass": 44,
+    "legacyCurrentPass": 44,
+    "legacyRegressions": 0,
+    "typescript": "passed",
+    "build": "passed (webpack bundle size warnings)",
+    "diffCheck": "passed"
+  },
+  "deferred": {
+    "text-full-unicode": "UTF-8 conversion option is a separate task",
+    "list-random-dependency": "Random support is a separate task",
+    "template-lambda-capture": "Capturing lambdas are outside this subset; rejection is tested separately"
+  },
+  "coreResults": [
+    {
+      "id": "text-full-default",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-full",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "dict-nested-full",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-join",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-length",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-empty",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-search-FIRST-a",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-search-FIRST-z",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-search-FIRST-empty",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-search-LAST-a",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-search-LAST-z",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-search-LAST-empty",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-character-FIRST",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-character-LAST",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-character-FROM_START",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-character-FROM_END",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-substring-fixed",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-substring-dynamic",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-trim-LEFT",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-trim-RIGHT",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-trim-BOTH",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-trim-only-spaces",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-case-UPPERCASE",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-case-LOWERCASE",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-case-TITLECASE",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-case-unsigned-char",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-pad-direct",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-pad-stored",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-number-format-stored",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-read-numbers",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-GET-FROM_START",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-GET_REMOVE-FROM_START",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-REMOVE-FROM_START",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-GET-FROM_END",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-GET_REMOVE-FROM_END",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-REMOVE-FROM_END",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-find-FIRST-3",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-find-FIRST-9",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-find-LAST-3",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-find-LAST-9",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-repeat-0",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-repeat-3",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-repeat--2",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-dynamic-repeat",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-sort-NUMERIC-1",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-sort-TEXT-1",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-sort-IGNORE_CASE-1",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-sort-NUMERIC--1",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-sort-TEXT--1",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-sort-IGNORE_CASE--1",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-fixed-slice",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-dynamic-slice",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-split",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-join",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-numbers-int",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-numbers-float",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-float-output",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-bool-output",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-singleton-SUM",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-singleton-MIN",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-singleton-MAX",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "dict-create-overwrite",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "dict-empty-set",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "dict-delete-reinsert-order",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "dict-default-int",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "dict-default-double",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "dict-default-bool",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "dict-default-string",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "dict-default-vector",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "dict-default-record",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "dict-default-record-initializer",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "dict-insert-or-assign",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "dict-nested-default",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "dict-default-does-not-reset",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "template-clamp-int",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "template-min-int",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "template-clamp-long",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "template-min-long",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "template-clamp-long-long",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "template-min-long-long",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "template-greater-int",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "template-greater-string",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "template-nested-type",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "template-lambda-ref",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "template-lambda-value",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "template-lambda-local",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "template-lambda-arithmetic",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "template-lambda-return-call",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "template-lexicographical",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "template-clamp-deduced",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-count-value",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-begin-back-const",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-reverse-iterators",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-range-constructor",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-rfind-position",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-erase-offset",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-ostringstream",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-istringstream-literal",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-stringstream-write",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-binary-literals",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "dict-full",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-GET-FIRST",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-GET_REMOVE-FIRST",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-REMOVE-FIRST",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-GET-LAST",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-GET_REMOVE-LAST",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-REMOVE-LAST",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-find-npos-size",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-substr-independent",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-substr-tail-independent",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "text-find-position",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-front-mutable",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-back-const",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "list-pointer-minus",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "template-temporary-vector",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "template-greater-named",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "template-greater-named-sort",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "dict-initialize-map-ref",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-npos-unsigned",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-map-self-assignment",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-map-value-reference-return",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-nested-map-copy",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-map-user-constructor",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-insert-assign-results",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-map-insertion-order",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-explicit-template-conversions-cache",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-template-nested-precedence",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-template-qualified-functor",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-rfind-boundaries",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-text-search-embedded-nul",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-text-erase-copy",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-trim-character-set",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-sstream-format-persistence",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-sstream-str-copy-reset",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-sstream-read-after-write",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-sstream-empty-lines",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-sstream-empty-and-eof",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-sstream-char-buffer-limit",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-sstream-char-buffer-exact",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-vector-front-back-const",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-vector-repeat-copy",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-vector-reverse-sentinels",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-vector-reverse-arithmetic",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-vector-assign-and-erase",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-sort-copy-stable",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-lambda-local-arithmetic-call",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-lambda-reference-comparator",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    },
+    {
+      "id": "edge-lexicographical-ranges",
+      "match": true,
+      "nativeExit": 0,
+      "jscppExit": 0
+    }
+  ],
+  "tableRuntimeSha256": "7d319440bd4333702b079153f251f37dd7bac3660497c6d8b047327e72e91b64",
+  "shellVendor": {
+    "path": "H:/xamppV8/htdocs/shell/template_cpp/javascript/vendor/JSCPP.js",
+    "sha256": "05ace3c416fce6e6b49b8adb27ba5031ba53ad88f6332dcda733fe29a1d81328",
+    "updated": false
+  },
+  "publicationAtValidation": {
+    "commit": false,
+    "push": false,
+    "deploy": false
+  }
+}

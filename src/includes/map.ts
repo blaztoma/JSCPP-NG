@@ -295,6 +295,14 @@ export = {
 
         common.regOps(rt, [
             {
+                op: "o(_->_)", type: "!ParamObject FUNCTION PTR ?0 ( CLREF CLASS map_iterator < ?0 > )",
+                default(rt, _types, ...args) {
+                    const iterator = args[0] as __map_iter;
+                    const node = variables.asInitDirectPointerPointee(iterator.members.node) ?? rt.raiseException("map_iterator: cannot dereference end");
+                    return variables.directPointer(node.members.key, null);
+                }
+            },
+            {
                 op: "o(*_)",
                 type: "!ParamObject FUNCTION LREF ?0 ( CLREF CLASS map_iterator < ?0 > )",
                 default(rt: CRuntime, _templateTypes, ...args: Variable[]): Variable {
@@ -412,6 +420,32 @@ export = {
             ["size_type"]: [{ src: mapSig, dst: ["U64"] }],
         });
 
+        // A map owns its nodes. Copying a value must rebuild both the tree and its
+        // parent links, including when nested in another container or passed by value.
+        function copyMap(rt: CRuntime, source: __map): __map {
+            const result = _createMapVar(source.t, null);
+            const nodeType = source.members._t_node.t.templateSpec[0];
+            function copyNode(node: __node, parent: __node | null): __node {
+                const copy: __node = {
+                    t: nodeType, isConst: false, lvHolder: "SELF", state: "INIT",
+                    members: _createMapNodeMembers(nodeType,
+                        variables.clone(rt, node.members.key, "SELF", false, true),
+                        node.members.is_red.value === 1),
+                };
+                copy.members.parent.pointee = parent;
+                for (const side of ["lhs", "rhs"] as const) {
+                    const child = variables.asInitDirectPointerPointee(node.members[side]);
+                    if (child) variables.directPointerAssign2(rt, copy.members[side], copyNode(child, copy));
+                }
+                return copy;
+            }
+            const root = variables.asInitDirectPointerPointee(source.members.root);
+            if (root) variables.directPointerAssign2(rt, result.members.root, copyNode(root, null));
+            result.members._size.value = source.members._size.value;
+            return result;
+        }
+        rt.typeMap.map.copyMembers = (rt, value) => copyMap(rt, value as __map).members;
+
         // Constructor from initializer_list
         const ctorHandler1: common.OpHandler = {
             op: "o(_ctor)",
@@ -463,54 +497,23 @@ export = {
                 type: "!ParamObject !ParamObject FUNCTION CLASS map < ?0 ?1 > ( LREF CLASS map < ?0 ?1 > CLREF CLASS map < ?0 ?1 > )",
                 default(rt: CRuntime, _templateTypes, ...args: Variable[]): __map {
                     const [lmap, rmap] = args as [__map, __map];
+                    const copy = copyMap(rt, rmap);
                     _clear(lmap);
-                    const rr: __node | null = variables.asInitDirectPointerPointee(rmap.members.root);
-                    if (rr === null) {
-                        return lmap;
-                    }
-                    const nodeType = lmap.members._t_node.t.templateSpec[0];
-                    function clone(rn: __node, parent: __node | null): __node {
-                        const nn: __node = {
-                            t: nodeType,
-                            isConst: false,
-                            lvHolder: "SELF",
-                            state: "INIT",
-                            members:
-                                _createMapNodeMembers(
-                                    nodeType,
-                                    variables.clone(rt, rn.members.key, "SELF", false, false),
-                                    rn.members.is_red.value === 1
-                                ),
-                        };
-                        if (parent) {
-                            nn.members.parent.pointee = parent;
-                        }
-                        const rlhs = variables.asInitDirectPointerPointee(rn.members.lhs);
-                        if (rlhs !== null) {
-                            variables.directPointerAssign2(rt, nn.members.lhs, clone(rlhs, nn));
-                        }
-                        const rrhs = variables.asInitDirectPointerPointee(rn.members.rhs);
-                        if (rrhs !== null) {
-                            variables.directPointerAssign2(rt, nn.members.rhs, clone(rrhs, nn));
-                        }
-                        return nn;
-                    }
-                    variables.directPointerAssign2(rt, lmap.members.root, clone(rr, null));
-                    lmap.members._size.value = rmap.members._size.value;
+                    Object.assign(lmap.members, copy.members);
                     return lmap;
                 },
                 isOverrideOf: "!Class FUNCTION ?0 ( LREF ?0 CLREF ?0 )",
             },
             {
                 op: "o(_[_])",
-                type: "!ParamObject !ParamObject FUNCTION LREF ?0 ( LREF CLASS map < ?0 ?1 > CLREF ?0 )",
+                type: "!ParamObject !ParamObject FUNCTION LREF ?1 ( LREF CLASS map < ?0 ?1 > CLREF ?0 )",
                 *default(rt: CRuntime, _templateTypes, ...args: Variable[]): Gen<Variable> {
                     const [thisVar, key] = args as [__map, Variable];
                     const it = yield* _find(rt, thisVar, key);
                     if (it.members.node.pointee !== null) {
                         return (it.members.node as __tptr_node).pointee.members.key.members.second;
                     }
-                    const defval = yield* rt.defaultValue2(thisVar.t.templateSpec[1], "SELF");
+                    const defval = yield* rt.defaultValue2(thisVar.t.templateSpec[1], "SELF", true);
                     const ins = yield* _insert(rt, thisVar, _createPairVar(thisVar.members._t_pair.t.templateSpec[0], variables.clone(rt, key, "SELF", true), defval));
                     return (ins[0].members.node as __tptr_node).pointee.members.key.members.second;
                 }
@@ -662,7 +665,6 @@ export = {
             }
             let result: __node = root_dptr;
             const ltInst = rt.getOpByParams("{global}", "o(_<_)", [key, key], []);
-            const gtInst = rt.getOpByParams("{global}", "o(_>_)", [key, key], []);
 
             for (; ;) {
                 const ltResult = yield* common.invokeCmp(rt, ltInst, result.members.key.members.first, key);
@@ -675,7 +677,7 @@ export = {
                         return _end(thisVar);
                     }
                 }
-                const gtResult = yield* common.invokeCmp(rt, gtInst, result.members.key.members.first, key);
+                const gtResult = yield* common.invokeCmp(rt, ltInst, key, result.members.key.members.first);
                 if (gtResult) {
                     const node_lhs: __ptr_node = result.members.lhs;
                     if (node_lhs.pointee !== null) {
@@ -703,10 +705,9 @@ export = {
             }
             let parentValue: __node = rootValue;
             let nodeValue: __node = _createMapNodeVar(nodeType, value, true);
-            const ltInst = rt.getOpByParams("{global}", "o(_<_)", [value, value], []);
-            const gtInst = rt.getOpByParams("{global}", "o(_>_)", [value, value], []);
+            const ltInst = rt.getOpByParams("{global}", "o(_<_)", [value.members.first, value.members.first], []);
             for (; ;) {
-                if (yield* common.invokeCmp(rt, ltInst, parentValue.members.key, value)) {
+                if (yield* common.invokeCmp(rt, ltInst, parentValue.members.key.members.first, value.members.first)) {
                     if (parentValue.members.rhs.pointee !== null) {
                         parentValue = (parentValue.members.rhs as __tptr_node).pointee;
                         continue;
@@ -715,7 +716,7 @@ export = {
                         nodeValue.members.parent.pointee = parentValue;
                         break;
                     }
-                } else if (yield* common.invokeCmp(rt, gtInst, parentValue.members.key, value)) {
+                } else if (yield* common.invokeCmp(rt, ltInst, value.members.first, parentValue.members.key.members.first)) {
                     if (parentValue.members.lhs.pointee !== null) {
                         parentValue = (parentValue.members.lhs as __tptr_node).pointee;
                         continue;
@@ -1014,9 +1015,7 @@ export = {
         function _clear(thisVar: __map): void {
             const root: __ptr_node = thisVar.members.root;
             if (root.pointee !== null) {
-                // hotfix due to a dangling pointer in copied containers
                 _node_delete(root.pointee);
-                delete (root as any).pointee;
                 root.pointee = null;
                 thisVar.members._size.value = BigInt(0);
             }
@@ -1111,7 +1110,7 @@ export = {
                                 isConst: false,
                                 lvHolder: null,
                                 state: "INIT",
-                                value: result[0] ? 1 : 0
+                                value: result[1] ? 1 : 0
                             }
                         }
                     };
@@ -1145,7 +1144,7 @@ export = {
                                 isConst: false,
                                 lvHolder: null,
                                 state: "INIT",
-                                value: result[0] ? 1 : 0
+                                value: result[1] ? 1 : 0
                             }
                         }
                     };
@@ -1174,7 +1173,26 @@ export = {
                     return "VOID";
                 }
             },
-            // TODO: add insert_or_assign
+            {
+                op: "insert_or_assign",
+                type: "!ParamObject !ParamObject FUNCTION CLASS pair < CLASS map_iterator < CLASS pair < ?0 ?1 > > BOOL > ( LREF CLASS map < ?0 ?1 > CLREF ?0 CLREF ?1 )",
+                *default(rt: CRuntime, _types, ...args: Variable[]): Gen<Variable> {
+                    const [map, key, value] = args as [__map, Variable, Variable];
+                    let iterator = yield* _find(rt, map, key);
+                    const inserted = iterator.members.node.pointee === null;
+                    if (inserted) {
+                        const pair = _createPairVar(map.members._t_pair.t.templateSpec[0],
+                            variables.clone(rt, key, "SELF", true), variables.clone(rt, value, "SELF", false, true));
+                        [iterator] = yield* _insert(rt, map, pair);
+                    } else {
+                        const target = (iterator.members.node as __tptr_node).pointee.members.key.members.second;
+                        yield* rt.invokeCall(rt.getOpByParams("{global}", "o(_=_)", [target, value], []), [], target, value);
+                    }
+                    return variables.class(variables.classType("pair", [iterator.t, {sig: "BOOL"}], null), {
+                        first: iterator, second: variables.arithmeticNum("BOOL", inserted ? 1 : 0, "SELF"),
+                    }, null);
+                }
+            },
             {
                 op: "insert",
                 type: "!ParamObject !ParamObject FUNCTION VOID ( LREF CLASS map < ?0 ?1 > CLASS initializer_list < CLASS pair < ?0 ?1 > > )",
@@ -1209,18 +1227,18 @@ export = {
                     return _erase(rt, thisVar, pos);
                 }
             },
-            {
+            ...[true, false].map(isConst => ({
                 op: "at",
-                type: "!ParamObject !ParamObject FUNCTION LREF ?0 ( LREF CLASS map < ?0 ?1 > CLREF ?0 )",
-                *default(rt: CRuntime, _templateTypes, ...args: Variable[]): Gen<Variable> {
-                    const [thisVar, key] = args as [__map, Variable];
-                    const it = yield* _find(rt, thisVar, key);
-                    if (it.members.node.pointee !== null) {
-                        return (it.members.node as __tptr_node).pointee.members.key.members.second;
-                    }
-                    rt.raiseException("map::at(): Out of bounds exception");
+                type: `!ParamObject !ParamObject FUNCTION ${isConst ? "CLREF" : "LREF"} ?1 ( ${isConst ? "CLREF" : "LREF"} CLASS map < ?0 ?1 > CLREF ?0 )`,
+                isOverrideOf: isConst ? undefined : "!ParamObject !ParamObject FUNCTION CLREF ?1 ( CLREF CLASS map < ?0 ?1 > CLREF ?0 )",
+                *default(rt: CRuntime, _types: unknown, ...args: Variable[]): Gen<Variable> {
+                    const [map, key] = args as [__map, Variable];
+                    const it = yield* _find(rt, map, key);
+                    if (it.members.node.pointee === null) rt.raiseException("map::at(): Out of bounds exception");
+                    const value = (it.members.node as __tptr_node).pointee.members.key.members.second;
+                    return isConst ? {...value, isConst: true} as Variable : value;
                 }
-            },
+            })),
             {
                 op: "find",
                 type: "!ParamObject !ParamObject FUNCTION CLASS map_iterator < CLASS pair < ?0 ?1 > > ( CLREF CLASS map < ?0 ?1 > CLREF ?0 )",

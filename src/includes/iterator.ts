@@ -1,4 +1,5 @@
 import { asResult } from "../interpreter";
+import { defineReverseIterator } from "../shared/reverse_iterator";
 import { CRuntime, MemberFactory } from "../rt";
 import * as common from "../shared/common";
 import { Variable, variables, Gen, MaybeUnboundVariable, ObjectType, InitValue, AbstractVariable, AbstractTemplatedClassType, PointerVariable, InitPointerValue, ClassVariable, InitPointerVariable, InitIndexPointerVariable } from "../variables";
@@ -32,6 +33,7 @@ interface BackInsertIteratorValue<ContainerType extends Variable> extends InitVa
 
 export = {
     load(rt: CRuntime) {
+        defineReverseIterator(rt);
         // Define insert_iterator struct
         const insertIteratorSig: string[] = "!Class CLASS insert_iterator < ?0 >".split(" ");
         rt.defineStruct2("{global}", "insert_iterator", {

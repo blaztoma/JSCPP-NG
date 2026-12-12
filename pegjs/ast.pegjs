@@ -459,6 +459,9 @@ StructInitializerList
 
 PrimaryExpression
 	= THIS {return addPositionInfo({type:'IdentifierExpression', Identifier:'this'});}
+    / a:ScopedIdentifier LT h:DeclarationSpecifiers t:(COMMA x:DeclarationSpecifiers {return x;})* GT &LPAR {
+        return addPositionInfo({type:'IdentifierExpression', Identifier:a, TemplateType:[h].concat(t)});
+      }
     / a:ScopedIdentifier {return addPositionInfo({type:'IdentifierExpression', Identifier:a});}
     / a:Constant {return addPositionInfo({type:'ConstantExpression', Expression:a});}
     / a:StringLiteral {return addPositionInfo({type:'StringLiteralExpression', value:a});}

@@ -59,7 +59,8 @@ export interface XIdentifier extends StatementMeta {
 };
 export interface XIdentifierExpression extends StatementMeta {
     type: "IdentifierExpression",
-    Identifier: string
+    Identifier: string,
+    TemplateType?: string[][],
 };
 export interface XCompoundStatement extends StatementMeta {
     type: "CompoundStatement",
@@ -312,7 +313,7 @@ type DirectDeclaratorResult = {
     name: string
 }
 
-function resolveTypeId(rt: CRuntime, s: XTypeId): MaybeLeftCV<ObjectType> | "VOID" | "AUTO" {
+export function resolveTypeId(rt: CRuntime, s: XTypeId): MaybeLeftCV<ObjectType> | "VOID" | "AUTO" {
     const isConst = ("mod_cv" in s.spec) && ((s.spec as any).mod_cv === "c");
     switch (s.spec.type) {
         case "TypeSpecifier_basic":
@@ -1101,6 +1102,9 @@ export class Interpreter extends BaseInterpreter<InterpStatement> {
                     rt
                 } = interp);
                 const LAMBDA_DOMAIN = "{lambda}";
+                if (s.lambdaIntroducer && (s.lambdaIntroducer.captureDefault || s.lambdaIntroducer.captureList.length)) {
+                    rt.raiseException("Lambda expression error: captures are not supported");
+                }
                 if (!("_id" in s)) {
                     const lambdaDeclarator: LambdaDeclarator = s.lambdaDeclarator ?? {
                         params: {
@@ -1585,7 +1589,12 @@ export class Interpreter extends BaseInterpreter<InterpStatement> {
                     if (funvar !== null) {
                         return funvar;
                     }
-                    const funsym = rt.getFuncByParams("{global}", varname, param.functionArgs, []);
+                    const templates = (s.TemplateType ?? []).map(spec => {
+                        const type = rt.simpleType(spec);
+                        if (type === "VOID") return ["VOID"];
+                        return variables.toStringSequence(rt, type.t, false, false);
+                    });
+                    const funsym = rt.getFuncByParams("{global}", varname, param.functionArgs, templates);
                     return funsym;
                 }
             },
@@ -1640,6 +1649,18 @@ export class Interpreter extends BaseInterpreter<InterpStatement> {
                 }
                 if (s.Expression.type === "IdentifierExpression") {
                     const name = resolveIdentifier(s.Expression.Identifier);
+                    const className = name.replace(/^std::/, "");
+                    if (s.Expression.TemplateType && rt.typeMap[className]) {
+                        const templateTypes = s.Expression.TemplateType.map(spec => {
+                            const type = rt.simpleType(spec);
+                            if (type === "VOID") rt.raiseException("Cannot construct a container of void");
+                            return type.t;
+                        });
+                        const type = variables.classType(className, templateTypes, null);
+                        if (args.length === 0) return yield* rt.defaultValue2(type, null, true);
+                        return yield* rt.invokeCall(rt.getFuncByParams(type, "o(_ctor)", args,
+                            [variables.toStringSequence(rt, type, false, false)]), [type], ...args);
+                    }
                     const alias = rt.typedefs[name];
                     if (alias && alias.t.sig in variables.arithmeticProperties) {
                         if (args.length === 0) return yield* rt.defaultValue2(alias.t, null, true);
@@ -1727,7 +1748,10 @@ export class Interpreter extends BaseInterpreter<InterpStatement> {
                     rt
                 } = interp);
                 const retYield = yield* interp.visit(interp, s.Expression, param);
-                const ret: Variable = rt.expectValue(asResult(retYield) ?? (yield* retYield as Gen<Variable>));
+                let ret: Variable = rt.expectValue(asResult(retYield) ?? (yield* retYield as Gen<Variable>));
+                if (ret.t.sig === "CLASS") {
+                    ret = rt.unbound(yield* rt.invokeCall(rt.getOpByParams("{global}", "o(_->_)", [ret], []), [], ret) as Gen<MaybeUnboundVariable>);
+                }
 
                 const maybePtrType = variables.asPointerType(ret.t);
                 if (maybePtrType !== null) {

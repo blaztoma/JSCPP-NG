@@ -350,37 +350,25 @@ export = {
             return l;
         }
         function _getlineStr(rt: CRuntime, l: IfStreamVariable, s: StringVariable, _delim: ArithmeticNumVariable): void {
-            let b = l.members.buf;
-            const delim = rt.arithmeticValue(_delim);
-            const i8type = s.members._ptr.t.pointee;
-            if (b.index >= b.pointee.values.length) {
-                l.members.eofbit.value = 1;
+            if (l.members.failbit.value || l.members.badbit.value || l.members.eofbit.value) {
                 l.members.failbit.value = 1;
                 return;
             }
-            let cnt = 0;
-            const memory = variables.arrayMemory<ArithmeticNumVariable>(i8type, []);
-            while (true) {
-                const bi = rt.arithmeticNumValue2(variables.arrayMember(b.pointee, b.index));
-                if (bi === delim || bi === 0) {
-                    // consume the delimiter
-                    b.index++;
-                    if (bi !== 0) {
-                        cnt++;
-                    }
-                    //variables.arithmeticAssign(rt, si, 0);
-                    break;
-                }
-                memory.values.push(variables.arithmeticNum(i8type.sig, bi, { array: memory, index: cnt }));
-                b.index++;
-                cnt++;
+            const buffer = l.members.buf, delimiter = rt.arithmeticValue(_delim);
+            const memory = variables.arrayMemory<ArithmeticNumVariable>({sig: "I8"}, []);
+            let consumedDelimiter = false;
+            while (buffer.index < buffer.pointee.values.length - 1) {
+                const byte = rt.arithmeticNumValue2(buffer.pointee.values[buffer.index++]);
+                if (byte === delimiter) { consumedDelimiter = true; break; }
+                const index = memory.values.length;
+                memory.values.push(variables.arithmeticNum("I8", byte, {array: memory, index}));
             }
-            memory.values.push(variables.arithmeticNum(i8type.sig, 0, { array: memory, index: cnt }));
-            if (cnt === 0) {
-                variables.arithmeticNumAssign(rt, l.members.failbit, 1);
-            }
-            variables.indexPointerAssign(rt, s.members._ptr, memory, 0);
-            s.members._size.value = cnt;
+            const size = memory.values.length;
+            if (!consumedDelimiter) l.members.eofbit.value = 1;
+            if (!consumedDelimiter && size === 0) l.members.failbit.value = 1;
+            memory.values.push(variables.arithmeticNum("I8", 0, {array: memory, index: size}));
+            s.members._ptr = variables.indexPointer(memory, 0, false, "SELF");
+            s.members._size.value = size;
         }
         common.regMemberFuncs(rt, "ifstream", [
             {

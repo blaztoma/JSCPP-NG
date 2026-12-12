@@ -351,7 +351,7 @@ export type ParseFunctionMatchResult = ParseFunctionMatchInnerResult & {
  *  @remarks It is assumed that `parse(parser, subtype)` and `parse(parser, supertype)` return `true` (i.e., `subtype` and `supertype` are always valid). This function does NOT check if given sentences are valid.
  *  @throws TypeParseError on preparsing errors (see: `strict_order`).
  **/
-export function parseFunctionMatch(parser: LLParser, subtype: string[], supertype: string[], ct: ConversionTables, templateTypes: string[][], strict_order = true): ParseFunctionMatchResult | null {
+export function parseFunctionMatch(parser: LLParser, subtype: string[], supertype: string[], ct: ConversionTables, templateTypes: string[][], strict_order = true, bindings: (string[] | undefined)[] = []): ParseFunctionMatchResult | null {
     let subData = preparse(subtype, strict_order);
     let superData = preparse(supertype, strict_order);
     const pair: FunctionMatchSigPair = {
@@ -363,6 +363,7 @@ export function parseFunctionMatch(parser: LLParser, subtype: string[], supertyp
         paramDepth: 0,
         firstLevelParamBreadth: 0,
     }
+    bindings.forEach((type, index) => { if (type) pair.wildcards[index] = type; });
     const result = {
         valueActions: new Array(),
         castActions: new Array(),
@@ -557,6 +558,12 @@ function parseFunctionMatchInner(parser: LLParser, scope: NonTerm, pair: Functio
                 const tmpSub = pair.subtype;
                 const tmpSuper = pair.supertype;
                 const tmpSuperWc = pair.superwc;
+                function consumeConvertedParameter(subTail: string[], superTail: string[]) {
+                    pair.subtype = subTail;
+                    pair.supertype = superTail;
+                    // Consume wildcard slots too, before checking the next argument.
+                    pair.superwc = tmpSuperWc.slice(tmpSuper.slice(0, tmpSuper.length - superTail.length).filter(t => t in nonTerm).length);
+                }
                 if (pair.subtype[0] === "LREF" || pair.subtype[0] === "CLREF") {
                     // lvalue is passed (eligible to passing as an lvalue reference)
                     if ((pair.supertype[0] === "LREF" && pair.subtype[0] === "LREF") || pair.supertype[0] === "CLREF") {
@@ -592,14 +599,15 @@ function parseFunctionMatchInner(parser: LLParser, scope: NonTerm, pair: Functio
                                 return;
                             }
                             const subParamArray = tmpSub.slice(tmpSub[0] === "CLREF" || tmpSub[0] === "LREF" ? 1 : 0, tmpSub.length - tmpSubRadical.length);
-                            const superParamArray = tmpSuper.slice(tmpSuper[0] === "CLREF" ? 1 : 0, tmpSuper.length - tmpSuperRadical.length);
+                            let superParamArray = tmpSuper.slice(tmpSuper[0] === "CLREF" ? 1 : 0, tmpSuper.length - tmpSuperRadical.length);
+                            const boundType = pair.wildcards[tmpSuperWc[0]];
+                            if (superParamArray.length === 1 && superParamArray[0] in nonTerm && Array.isArray(boundType)) superParamArray = boundType;
                             let cast: CastAction | null;
                             if ((cast = tryImplicitCast(pair, subParamArray, superParamArray)) !== null) {
                                 retv = null;
                                 valueAction = "CAST";
                                 result.castActions.push({ index: pair.firstLevelParamBreadth, cast });
-                                pair.subtype = tmpSubRadical;
-                                pair.supertype = tmpSuperRadical;
+                                consumeConvertedParameter(tmpSubRadical, tmpSuperRadical);
                             } else {
                                 if (superParamArray[0] === "MEMBERTYPE") {
                                     const wsubPrefix = tmpSub.slice(0, tmpSub.length - (subParamArray.length + tmpSubRadical.length));
@@ -613,8 +621,7 @@ function parseFunctionMatchInner(parser: LLParser, scope: NonTerm, pair: Functio
                                         retv = null;
                                         valueAction = "CAST";
                                         result.castActions.push({ index: pair.firstLevelParamBreadth, cast: { type: "CTOR", targetType: superParamArray, ...ct.implicit[superParamInline][subParamInline] } });
-                                        pair.subtype = tmpSubRadical;
-                                        pair.supertype = tmpSuperRadical;
+                                        consumeConvertedParameter(tmpSubRadical, tmpSuperRadical);
                                     }
                                 }
                             }
@@ -646,13 +653,14 @@ function parseFunctionMatchInner(parser: LLParser, scope: NonTerm, pair: Functio
                         }
                         const subParamArray = tmpSub.slice(tmpSub[0] === "CLREF" ? 1 : 0, tmpSub.length - tmpSubRadical.length);
                         let superParamArray = tmpSuper.slice(tmpSuper[0] === "CLREF" ? 1 : 0, tmpSuper.length - tmpSuperRadical.length);
+                        const boundType = pair.wildcards[tmpSuperWc[0]];
+                        if (superParamArray.length === 1 && superParamArray[0] in nonTerm && Array.isArray(boundType)) superParamArray = boundType;
                         let cast: CastAction | null;
                         if ((cast = tryImplicitCast(pair, subParamArray, superParamArray)) !== null) {
                             retv = null;
                             valueAction = "CAST";
                             result.castActions.push({ index: pair.firstLevelParamBreadth, cast });
-                            pair.subtype = tmpSubRadical;
-                            pair.supertype = tmpSuperRadical;
+                            consumeConvertedParameter(tmpSubRadical, tmpSuperRadical);
                         } else {
                             if (superParamArray[0] in nonTerm && tmpSuperWc.length > 0 && tmpSuperWc[0] in pair.wildcards && typeof (pair.wildcards[tmpSuperWc[0]]) !== "number") {
                                 superParamArray = pair.wildcards[tmpSuperWc[0]] as string[];
@@ -665,8 +673,7 @@ function parseFunctionMatchInner(parser: LLParser, scope: NonTerm, pair: Functio
                                 retv = null;
                                 valueAction = "CAST";
                                 result.castActions.push({ index: pair.firstLevelParamBreadth, cast: { type: "CTOR", targetType: superParamArray, ...ct.implicit[superParamInline][subParamInline] } });
-                                pair.subtype = tmpSubRadical;
-                                pair.supertype = tmpSuperRadical;
+                                consumeConvertedParameter(tmpSubRadical, tmpSuperRadical);
                             }
                             if (superParamArray[0] === "CLASS" && ct.list[superParamArray[1]]?.initializerListConstructor && subParamInline.startsWith("CLASS __list_prototype < ")) {
                                 const listType = [...superParamArray];
@@ -678,8 +685,7 @@ function parseFunctionMatchInner(parser: LLParser, scope: NonTerm, pair: Functio
                                     retv = null;
                                     valueAction = "CAST";
                                     result.castActions.push({ index: pair.firstLevelParamBreadth, cast: { type: "LIST_CTOR", ops: conversion, targetSig: superParamArray } });
-                                    pair.subtype = tmpSubRadical;
-                                    pair.supertype = tmpSuperRadical;
+                                    consumeConvertedParameter(tmpSubRadical, tmpSuperRadical);
                                 }
                             } else if (superParamInline.startsWith("CLASS initializer_list < ") && subParamInline.startsWith("CLASS __list_prototype < ")) {
                                 pair.subtype = pair.subtype.slice(2);
@@ -715,8 +721,7 @@ function parseFunctionMatchInner(parser: LLParser, scope: NonTerm, pair: Functio
                                     if (postSupertype === null || postSuperwc === null) {
                                         // Empty lists work when the element type is already known.
                                         if (parseToObjectType(parser, superParamArray) === null) return;
-                                        pair.supertype = tmpSuperRadical;
-                                        pair.subtype = tmpSubRadical;
+                                        consumeConvertedParameter(tmpSubRadical, tmpSuperRadical);
                                     } else {
                                         pair.supertype = postSupertype.slice(1);
                                         pair.superwc = postSuperwc;
@@ -798,8 +803,7 @@ function parseFunctionMatchInner(parser: LLParser, scope: NonTerm, pair: Functio
                                             pair.superwc = zpair.superwc;
                                         }
                                         if (retv !== false) {
-                                            pair.supertype = tmpSuperRadical;
-                                            pair.subtype = tmpSubRadical;
+                                            consumeConvertedParameter(tmpSubRadical, tmpSuperRadical);
                                             valueAction = "CAST";
                                             result.castActions.push({ index: pair.firstLevelParamBreadth, cast: { type: "LIST", isInitList: false, ops: zresult, targetSig: xsubParamArray } });
                                             break;

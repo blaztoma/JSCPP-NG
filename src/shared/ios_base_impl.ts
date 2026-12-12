@@ -1,5 +1,5 @@
 import { CRuntime, MemberObject } from "../rt";
-import { ArithmeticNumVariable, ArithmeticProperties, ArithmeticVariable, CFunction, PointerVariable, Variable, variables } from "../variables";
+import { ArithmeticNumVariable, ArithmeticProperties, ArithmeticVariable, CFunction, PointerVariable, TrueIndexPointerVariable, InitArithmeticNumVariable, Variable, variables } from "../variables";
 import * as common from "./common";
 import * as ios_base from "./ios_base";
 import * as unixapi from "../shared/unixapi";
@@ -21,7 +21,9 @@ function pad(rt: CRuntime, s: string, pmode: number, width: number, chr: number)
     }
 }
 
-export function defineOstream(rt: CRuntime, name: string, moreMembers: MemberObject[]) {
+export function defineOstream(rt: CRuntime, name: string, moreMembers: MemberObject[],
+    write: (rt: CRuntime, stream: ios_base.OStreamVariable, buf: TrueIndexPointerVariable<ArithmeticNumVariable>, len: InitArithmeticNumVariable) => void
+        = (rt, stream, buf, len) => { unixapi.write(rt, [], stream.members.fd, buf, len); }) {
     rt.defineStruct("{global}", name, [
         {
             name: "fd",
@@ -81,10 +83,10 @@ export function defineOstream(rt: CRuntime, name: string, moreMembers: MemberObj
                 const padded = pad(rt, rt.getStringFromCharArray(iptr), l.members.position_mode.value, l.members.width.value, l.members.fill.value);
                 const str = rt.getCharArrayFromString(padded);
                 const str_len = variables.arithmeticNum("I32", str.pointee.values.length - 1, null)
-                unixapi.write(rt, [], l.members.fd, str, str_len);
+                write(rt, l, str, str_len);
                 l.members.width.value = -1;
             } else {
-                unixapi.write(rt, [], l.members.fd, iptr, variables.arithmeticNum("I32", sizeUntilNull(rt, iptr), null));
+                write(rt, l, iptr, variables.arithmeticNum("I32", sizeUntilNull(rt, iptr), null));
             }
             return l;
         }
@@ -101,10 +103,10 @@ export function defineOstream(rt: CRuntime, name: string, moreMembers: MemberObj
             if (l.members.width.value >= 0) {
                 const padded = pad(rt, rt.getStringFromCharArray(iptr, r.members._size.value), l.members.position_mode.value, l.members.width.value, l.members.fill.value);
                 const carr = rt.getCharArrayFromString(padded);
-                unixapi.write(rt, [], l.members.fd, carr, variables.arithmeticNum("I32", carr.pointee.values.length - 1, null));
+                write(rt, l, carr, variables.arithmeticNum("I32", carr.pointee.values.length - 1, null));
                 l.members.width.value = -1;
             } else {
-                unixapi.write(rt, [], l.members.fd, iptr, r.members._size);
+                write(rt, l, iptr, r.members._size);
             }
             return l;
         }
@@ -159,7 +161,7 @@ export function defineOstream(rt: CRuntime, name: string, moreMembers: MemberObj
             const str = rt.getCharArrayFromString(padded);
             l.members.width.value = -1;
             const str_len = variables.arithmeticNum("I32", str.pointee.values.length - 1, null)
-            unixapi.write(rt, [], l.members.fd, str, str_len);
+            write(rt, l, str, str_len);
             return l;
         }
     },

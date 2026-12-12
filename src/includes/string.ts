@@ -26,7 +26,16 @@ export = {
         }) as (rt: CRuntime, x: ClassVariable) => string);
 
         rt.typeMap.string.ownedArrayMembers = ["_ptr"];
-        rt.addToNamespace("std::string", "npos", variables.arithmeticNum("I32", -1, "SELF", true), true);
+        const npos = (BigInt(1) << BigInt(64)) - BigInt(1);
+        rt.addToNamespace("std::string", "npos", variables.arithmeticBig("U64", npos, "SELF", true), true);
+        rt.typeMap.string.memberTypes.size_type = [{src: ["CLASS", "string", "<", ">"], dst: ["U64"]}];
+        const position = (n: number) => variables.arithmeticBig("U64", n < 0 ? npos : BigInt(n), null);
+        function setBytes(text: StringVariable, bytes: number[]) {
+            const memory = variables.arrayMemory<ArithmeticNumVariable>({sig: "I8"}, []);
+            [...bytes, 0].forEach((value, index) => memory.values.push(variables.arithmeticNum("I8", value, {array: memory, index})));
+            text.members._ptr = variables.indexPointer(memory, 0, false, "SELF");
+            text.members._size.value = bytes.length;
+        }
 
         function cmpOverloads(op: OpSignature, fn: (strcmpRetv: number) => boolean): common.OpHandler[] {
             return [{
@@ -79,7 +88,7 @@ export = {
                         i++;
                     }
                     l.members._size.value = i;
-                    variables.indexPointerAssign(rt, l.members._ptr, r.pointee, r.index);
+                    setBytes(l, needleBytes(rt, r, i));
 
                     return l;
                 }
@@ -221,7 +230,7 @@ export = {
                         i++;
                     }
                     l.members._size.value = i;
-                    variables.indexPointerAssign(rt, l.members._ptr, r.pointee, r.index);
+                    setBytes(l, needleBytes(rt, r, i));
 
                     return l;
                 }
@@ -243,6 +252,7 @@ export = {
                         const lvHolder: LValueIndexHolder<ArithmeticNumVariable> = { array: memoryObject, index: i };
                         memoryObject.values.push(variables.arithmeticNum("I8", ch, lvHolder, false));
                     }
+                    memoryObject.values.push(variables.arithmeticNum("I8", 0, {array: memoryObject, index: count}));
                     l.members._size.value = count;
                     l.members._ptr = variables.indexPointer(memoryObject, 0, true, null, false);
 
@@ -255,24 +265,18 @@ export = {
         }
 
         // Search byte sequences, including embedded NULs in string/count overloads.
-        function findText(rt: CRuntime, text: StringVariable, needle: number[], pos: number): InitArithmeticNumVariable {
-            const size = text.members._size.value;
-            if (pos < 0 || pos > size) return variables.arithmeticNum("I32", -1, null);
-            if (needle.length === 0) return variables.arithmeticNum("I32", pos, null);
-            const ptr = variables.asTrueIndexPointerOfElem(text.members._ptr, variables.uninitArithmeticNum("I8", null));
-            if (ptr !== null) {
-                for (let i = pos; i + needle.length <= size; i++) {
-                    let matched = true;
-                    for (let j = 0; j < needle.length; j++) {
-                        if (rt.arithmeticNumValue2(variables.arrayMember(ptr.pointee, ptr.index + i + j)) !== needle[j]) {
-                            matched = false;
-                            break;
-                        }
-                    }
-                    if (matched) return variables.arithmeticNum("I32", i, null);
+        function findText(rt: CRuntime, text: StringVariable, needle: number[], pos: number, reverse: boolean): InitArithmeticBigVariable {
+            const bytes = needleBytes(rt, text);
+            if (reverse) {
+                for (let i = Math.min(pos, bytes.length - needle.length); i >= 0; i--) {
+                    if (needle.every((byte, j) => bytes[i + j] === byte)) return position(i);
+                }
+            } else {
+                for (let i = pos; i <= bytes.length - needle.length; i++) {
+                    if (needle.every((byte, j) => bytes[i + j] === byte)) return position(i);
                 }
             }
-            return variables.arithmeticNum("I32", -1, null);
+            return position(-1);
         }
         function needleBytes(rt: CRuntime, value: Variable, count?: number): number[] {
             if (value.t.sig === "I8") return [rt.arithmeticNumValue2(value as ArithmeticNumVariable)];
@@ -293,26 +297,27 @@ export = {
             return bytes;
         }
         const findHandlers: common.FunHandler[] = [];
-        for (const needleType of ["I8", "PTR I8", "CLREF CLASS string < >"]) {
-            for (const withPosition of [false, true]) {
-                findHandlers.push({
-                    op: "find",
-                    type: "FUNCTION I32 ( CLREF CLASS string < > " + needleType + (withPosition ? " I32" : "") + " )",
-                    default(rt: CRuntime, _types, ...args: Variable[]): InitArithmeticNumVariable {
-                        return findText(rt, args[0] as StringVariable, needleBytes(rt, args[1]),
-                            withPosition ? rt.arithmeticNumValue2(args[2] as ArithmeticNumVariable) : 0);
-                    }
-                });
+        for (const op of ["find", "rfind", "find_first_of", "find_last_of", "find_first_not_of", "find_last_not_of"]) {
+            for (const needleType of ["I8", "PTR I8", "CLREF CLASS string < >"]) {
+                for (const arity of (needleType === "PTR I8" ? [1, 2, 3] : [1, 2])) {
+                    findHandlers.push({
+                        op, type: `FUNCTION U64 ( CLREF CLASS string < > ${needleType}${" U64".repeat(arity - 1)} )`,
+                        default(rt: CRuntime, _types, ...args: Variable[]): InitArithmeticBigVariable {
+                            const reverse = op === "rfind" || op.startsWith("find_last");
+                            const pos = arity >= 2 ? Number(rt.arithmeticValue(args[2])) : reverse ? Infinity : 0;
+                            const needle = needleBytes(rt, args[1], arity === 3 ? Number(rt.arithmeticValue(args[3])) : undefined);
+                            const text = args[0] as StringVariable;
+                            if (op === "find" || op === "rfind") return findText(rt, text, needle, pos, reverse);
+                            const bytes = needleBytes(rt, text);
+                            for (let i = reverse ? Math.min(pos, bytes.length - 1) : pos; i >= 0 && i < bytes.length; i += reverse ? -1 : 1) {
+                                if (needle.includes(bytes[i]) !== op.includes("not_of")) return position(i);
+                            }
+                            return position(-1);
+                        }
+                    });
+                }
             }
         }
-        findHandlers.push({
-            op: "find",
-            type: "FUNCTION I32 ( CLREF CLASS string < > PTR I8 I32 I32 )",
-            default(rt: CRuntime, _types, ...args: Variable[]): InitArithmeticNumVariable {
-                return findText(rt, args[0] as StringVariable, needleBytes(rt, args[1], rt.arithmeticNumValue2(args[3] as ArithmeticNumVariable)), rt.arithmeticNumValue2(args[2] as ArithmeticNumVariable));
-            }
-        });
-
         common.regMemberFuncs(rt, "string", [
             {op: "clear", type: "FUNCTION VOID ( LREF CLASS string < > )",
                 default(rt: CRuntime, _types, ...args: Variable[]): "VOID" {
@@ -334,17 +339,19 @@ export = {
                     variables.arithmeticNumAssign(rt, ptr.pointee.values[ptr.index + text.members._size.value] as ArithmeticNumVariable, 0);
                     return variables.indexPointer(ptr.pointee, first.index, false, null);
                 }},
-            ...["PTR I8", "CLREF CLASS string < >", "I8"].flatMap(sig => [false, true].map(withPosition => ({
-                op: "find_first_of", type: `FUNCTION I32 ( CLREF CLASS string < > ${sig}${withPosition ? " I32" : ""} )`,
+            ...[0, 1, 2].map(arity => ({
+                op: "erase", type: `FUNCTION LREF CLASS string < > ( LREF CLASS string < >${" U64".repeat(arity)} )`,
                 default(rt: CRuntime, _types: unknown, ...args: Variable[]): Variable {
                     const text = args[0] as StringVariable;
-                    const bytes = needleBytes(rt, text, text.members._size.value);
-                    const needles = needleBytes(rt, args[1]);
-                    const start = withPosition ? rt.arithmeticNumValue2(args[2] as ArithmeticNumVariable) : 0;
-                    for (let i = start; i >= 0 && i < bytes.length; i++) if (needles.includes(bytes[i])) return variables.arithmeticNum("I32", i, null);
-                    return variables.arithmeticNum("I32", -1, null);
+                    const pos = arity ? Number(rt.arithmeticValue(args[1])) : 0;
+                    const count = arity === 2 ? Number(rt.arithmeticValue(args[2])) : Infinity;
+                    if (pos > text.members._size.value) rt.raiseException("string::erase: position out of range");
+                    const bytes = needleBytes(rt, text);
+                    bytes.splice(pos, count);
+                    setBytes(text, bytes);
+                    return text;
                 }
-            }))),
+            })),
             {
                 op: "empty",
                 type: "FUNCTION BOOL ( CLREF CLASS string < > )",
@@ -362,51 +369,18 @@ export = {
                     return variables.indexPointer(lptr.pointee, lptr.index, false, null);
                 }
             },
-            {
-                op: "substr",
-                type: "FUNCTION CLASS string < > ( CLREF CLASS string < > I32 I32 )",
-                *default(rt: CRuntime, _templateTypes, ...args: Variable[]): Gen<StringVariable> {
-                    const [l, pos, count] = args as [StringVariable, InitArithmeticNumVariable, InitArithmeticNumVariable];
-                    const lptr = variables.asTrueIndexPointerOfElem(l.members._ptr, variables.uninitArithmeticNum("I8", null)) ?? rt.raiseException("Unexpected null-string " + (rt.getVariableNames(l)[0] ?? "<internal>"));
-                    const strYield = rt.defaultValue2(thisType, "SELF") as ResultOrGen<StringVariable>;
-                    const str = asResult(strYield) ?? (yield* strYield as Gen<StringVariable>);
-                    if (l.members._size.value < pos.value) {
-                        rt.raiseException(`string::substr(): start position (${pos.value}) is greater than the size of string (${l.members._size.value})`);
-                    }
-                    str.members._ptr = variables.indexPointer(lptr.pointee, lptr.index + pos.value, false, "SELF");
-                    str.members._size.value = count.value === -1 ? l.members._size.value - pos.value : Math.min(l.members._size.value - pos.value, count.value);
-                    return str;
+            ...[0, 1, 2].map(arity => ({
+                op: "substr", type: `FUNCTION CLASS string < > ( CLREF CLASS string < >${" U64".repeat(arity)} )`,
+                *default(rt: CRuntime, _types: unknown, ...args: Variable[]): Gen<StringVariable> {
+                    const text = args[0] as StringVariable;
+                    const pos = arity ? Number(rt.arithmeticValue(args[1])) : 0;
+                    const count = arity === 2 ? Number(rt.arithmeticValue(args[2])) : Infinity;
+                    if (pos > text.members._size.value) rt.raiseException("string::substr: position out of range");
+                    const result = yield* rt.defaultValue2(thisType, "SELF") as Gen<StringVariable>;
+                    setBytes(result, needleBytes(rt, text).slice(pos, pos + count));
+                    return result;
                 }
-            },
-            {
-                op: "substr",
-                type: "FUNCTION CLASS string < > ( CLREF CLASS string < > I32 )",
-                *default(rt: CRuntime, _templateTypes, ...args: Variable[]): Gen<StringVariable> {
-                    const [l, pos] = args as [StringVariable, InitArithmeticNumVariable];
-                    const lptr = variables.asTrueIndexPointerOfElem(l.members._ptr, variables.uninitArithmeticNum("I8", null)) ?? rt.raiseException("Unexpected null-string " + (rt.getVariableNames(l)[0] ?? "<internal>"));
-                    const strYield = rt.defaultValue2(thisType, "SELF") as ResultOrGen<StringVariable>;
-                    const str = asResult(strYield) ?? (yield* strYield as Gen<StringVariable>);
-                    if (l.members._size.value < pos.value) {
-                        rt.raiseException(`string::substr(): start position (${pos.value}) is greater than the size of string (${l.members._size.value})`);
-                    }
-                    str.members._ptr = variables.indexPointer(lptr.pointee, lptr.index + pos.value, false, "SELF");
-                    str.members._size.value = l.members._size.value - pos.value;
-                    return str;
-                }
-            },
-            {
-                op: "substr",
-                type: "FUNCTION CLASS string < > ( CLREF CLASS string < > )",
-                *default(rt: CRuntime, _templateTypes, ...args: Variable[]): Gen<StringVariable> {
-                    const [l] = args as [StringVariable];
-                    const lptr = variables.asTrueIndexPointerOfElem(l.members._ptr, variables.uninitArithmeticNum("I8", null)) ?? rt.raiseException("Unexpected null-string " + (rt.getVariableNames(l)[0] ?? "<internal>"));
-                    const strYield = rt.defaultValue2(thisType, "SELF") as ResultOrGen<StringVariable>;
-                    const str = asResult(strYield) ?? (yield* strYield as Gen<StringVariable>);
-                    str.members._ptr = variables.indexPointer(lptr.pointee, lptr.index, false, "SELF");
-                    str.members._size.value = l.members._size.value;
-                    return str;
-                }
-            },
+            })),
             ...findHandlers,
             {
                 op: "replace",
@@ -511,18 +485,18 @@ export = {
             },
             {
                 op: "length",
-                type: "FUNCTION I32 ( CLREF CLASS string < > )",
-                default(_rt: CRuntime, _templateTypes, ...args: Variable[]): InitArithmeticNumVariable {
+                type: "FUNCTION U64 ( CLREF CLASS string < > )",
+                default(_rt: CRuntime, _templateTypes, ...args: Variable[]): InitArithmeticBigVariable {
                     const [l] = args as [StringVariable];
-                    return variables.arithmeticNum("I32", l.members._size.value, null);
+                    return position(l.members._size.value);
                 }
             },
             {
                 op: "size",
-                type: "FUNCTION I32 ( CLREF CLASS string < > )",
-                default(_rt: CRuntime, _templateTypes, ...args: Variable[]): InitArithmeticNumVariable {
+                type: "FUNCTION U64 ( CLREF CLASS string < > )",
+                default(_rt: CRuntime, _templateTypes, ...args: Variable[]): InitArithmeticBigVariable {
                     const [l] = args as [StringVariable];
-                    return variables.arithmeticNum("I32", l.members._size.value, null);
+                    return position(l.members._size.value);
                 }
             },
         ]);

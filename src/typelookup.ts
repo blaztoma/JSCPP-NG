@@ -76,8 +76,8 @@ export class TypeLookup {
         return typecheck.parseSubset(this.parser, makeStringArr(subtype), makeStringArr(supertype), this.scope, this.strict_order, allow_lvalue_substitution);
     };
 
-    matchFunction(subtype: string | string[], supertype: string | string[], templateTypes: string[][], ct: typecheck.ConversionTables): typecheck.ParseFunctionMatchResult | null {
-        return typecheck.parseFunctionMatch(this.parser, makeStringArr(subtype), makeStringArr(supertype), ct, templateTypes, this.strict_order);
+    matchFunction(subtype: string | string[], supertype: string | string[], templateTypes: string[][], ct: typecheck.ConversionTables, bindings: (string[] | undefined)[] = []): typecheck.ParseFunctionMatchResult | null {
+        return typecheck.parseFunctionMatch(this.parser, makeStringArr(subtype), makeStringArr(supertype), ct, templateTypes, this.strict_order, bindings);
     };
 
     addFunctionOverload(rt: CRuntime, identifier: string, function_type: string | string[], templateTypes: number[], function_id: number, isOverrideOf: string | null): void {
@@ -151,7 +151,7 @@ export class TypeLookup {
         if (fnobj === undefined) {
             return null;
         }
-        const targetInline = makeString(target);
+        const targetInline = makeString(target) + " <" + templateTypes.map(makeString).join(",") + ">";
         if (targetInline in fnobj.cache) {
             return fnobj.cache[targetInline];
         }
@@ -161,7 +161,12 @@ export class TypeLookup {
             if (templateTypes.length > fnobj.overloads[i].templateTypes.length) {
                 continue;
             }
-            let match = this.matchFunction(target, fnobj.overloads[i].type, templateTypes, ct);
+            const bindings: (string[] | undefined)[] = [];
+            templateTypes.forEach((type, index) => {
+                const slot = fnobj.overloads[i].templateTypes[index];
+                if (slot >= 0) bindings[slot] = type;
+            });
+            let match = this.matchFunction(target, fnobj.overloads[i].type, templateTypes, ct, bindings);
             if (match !== null) {
                 //console.log(fnobj.overloads[i].annotation);
                 if (bestCandidate !== null) {

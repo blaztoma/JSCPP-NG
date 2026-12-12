@@ -305,6 +305,23 @@ export = {
         // JavaScript Array.sort() is always stable
         //rt.regFunc(sort_inner, "global", "stable_sort", ["?"], rt.voidTypeLiteral);
         common.regGlobalFuncs(rt, [
+            {
+                op: "lexicographical_compare",
+                type: "!ParamObject !ParamObject FUNCTION BOOL ( ?0 ?0 ?1 ?1 )",
+                *default(rt, _types, first1, last1, first2, last2) {
+                    const a = getIterSymbols(first1, last1), b = getIterSymbols(first2, last2);
+                    while (yield* common.invokeCmp(rt, b.neq, first2, last2)) {
+                        if (!(yield* common.invokeCmp(rt, a.neq, first1, last1))) return variables.arithmeticNum("BOOL", 1, null);
+                        const x = yield* common.invokeDeref(rt, "lexicographical_compare", a.deref, first1);
+                        const y = yield* common.invokeDeref(rt, "lexicographical_compare", b.deref, first2);
+                        if (yield* common.invokeCmp(rt, rt.getOpByParams("{global}", "o(_<_)", [x, y], []), x, y)) return variables.arithmeticNum("BOOL", 1, null);
+                        if (yield* common.invokeCmp(rt, rt.getOpByParams("{global}", "o(_<_)", [y, x], []), y, x)) return variables.arithmeticNum("BOOL", 0, null);
+                        yield* common.invokePp(rt, "lexicographical_compare", a.pp, first1);
+                        yield* common.invokePp(rt, "lexicographical_compare", b.pp, first2);
+                    }
+                    return variables.arithmeticNum("BOOL", 0, null);
+                }
+            },
             {op: "replace", type: "!ParamObject FUNCTION VOID ( PTR ?0 PTR ?0 CLREF ?0 CLREF ?0 )",
                 *default(rt: CRuntime, _types, ...args: Variable[]): Gen<"VOID"> {
                     const first = variables.asTrueIndexPointer(args[0]) ?? rt.raiseException("replace: invalid iterator");
@@ -352,13 +369,8 @@ export = {
             },
             {
                 op: "sort",
-                type: "!ParamObject FUNCTION VOID ( PTR ?0 PTR ?0 PTR FUNCTION BOOL ( CLREF ?0 CLREF ?0 ) )",
+                type: "!ParamObject !ParamObject FUNCTION VOID ( PTR ?0 PTR ?0 ?1 )",
                 *default(rt: CRuntime, _templateTypes, ...args: Variable[]): Gen<"VOID"> { const [lhs, rhs, cmp] = args as [PointerVariable<PointeeVariable>, PointerVariable<PointeeVariable>, PointerVariable<Function>]; return yield* sort_inner(rt, lhs, rhs, cmp); }
-            },
-            {
-                op: "sort",
-                type: "!ParamObject FUNCTION VOID ( PTR ?0 PTR ?0 CLREF Class )",
-                *default(rt: CRuntime, _templateTypes, ...args: Variable[]): Gen<"VOID"> { const [lhs, rhs, cmp] = args as [PointerVariable<PointeeVariable>, PointerVariable<PointeeVariable>, ClassVariable]; return yield* sort_inner(rt, lhs, rhs, cmp); }
             },
             {
                 op: "stable_sort",
@@ -367,7 +379,7 @@ export = {
             },
             {
                 op: "stable_sort",
-                type: "!ParamObject FUNCTION VOID ( PTR ?0 PTR ?0 PTR FUNCTION BOOL ( CLREF ?0 CLREF ?0 ) )",
+                type: "!ParamObject !ParamObject FUNCTION VOID ( PTR ?0 PTR ?0 ?1 )",
                 *default(rt: CRuntime, _templateTypes, ...args: Variable[]): Gen<"VOID"> { const [lhs, rhs, cmp] = args as [PointerVariable<PointeeVariable>, PointerVariable<PointeeVariable>, ClassVariable]; return yield* sort_inner(rt, lhs, rhs, cmp); }
             },
             {
@@ -439,24 +451,13 @@ export = {
             },
             {
                 op: "find",
-                type: "!ParamObject FUNCTION PTR ?0 ( PTR ?0 PTR ?0 CLREF ?0 )",
-                *default(rt: CRuntime, _templateTypes, ...args: Variable[]): Gen<InitIndexPointerVariable<Variable>> {
-                    const [_first, _last, value] = args as [PointerVariable<PointeeVariable>, PointerVariable<PointeeVariable>, Variable];
-                    if (_first.t.pointee.sig === "FUNCTION" || _last.t.pointee.sig === "FUNCTION") {
-                        rt.raiseException("find(): Expected a pointer to an object variable");
-                    }
-                    const first = variables.asInitIndexPointer(_first) ?? rt.raiseException("find(): Expected 'first' to point to an element");
-                    const last = variables.asInitIndexPointer(_last) ?? rt.raiseException("find(): Expected 'last' to point to an element");
-                    if (first.pointee !== last.pointee) {
-                        rt.raiseException("find(): Expected 'first' and 'last' to point to an element of the same memory region");
-                    }
-                    const eqInst = rt.getOpByParams("{global}", "o(_==_)", [rt.unbound(variables.deref(first) as MaybeUnboundVariable), value], []);
-                    for (; first.index < last.index; first.index++) {
-                        const eqYield = rt.invokeCall(eqInst, [], rt.unbound(variables.deref(first) as MaybeUnboundVariable), value) as ResultOrGen<ArithmeticVariable>;
-                        const eqResult = rt.arithmeticValue(asResult(eqYield) ?? (yield* eqYield as Gen<ArithmeticVariable>))
-                        if (eqResult !== 0) {
-                            return first;
-                        }
+                type: "!ParamObject !ParamObject FUNCTION ?0 ( ?0 ?0 CLREF ?1 )",
+                *default(rt: CRuntime, _types, first: Variable, last: Variable, value: Variable): Gen<Variable> {
+                    const ops = getIterSymbols(first, last);
+                    while (yield* common.invokeCmp(rt, ops.neq, first, last)) {
+                        const element = yield* common.invokeDeref(rt, "find", ops.deref, first);
+                        if (yield* common.invokeCmp(rt, rt.getOpByParams("{global}", "o(_==_)", [element, value], []), element, value)) return first;
+                        yield* common.invokePp(rt, "find", ops.pp, first);
                     }
                     return first;
                 }
@@ -689,7 +690,17 @@ export = {
                 }
             },
             {
+                op: "clamp", templateTypes: [0],
+                type: "!ParamObject FUNCTION CLREF ?0 ( CLREF ?0 CLREF ?0 CLREF ?0 )",
+                *default(rt: CRuntime, _types, value: Variable, low: Variable, high: Variable): Gen<Variable> {
+                    const cmp = rt.getOpByParams("{global}", "o(_<_)", [value, low], []);
+                    if (yield* common.invokeCmp(rt, cmp, value, low)) return low;
+                    return (yield* common.invokeCmp(rt, cmp, high, value)) ? high : value;
+                }
+            },
+            {
                 op: "min",
+                templateTypes: [0],
                 type: "!ParamObject FUNCTION ?0 ( CLREF ?0 CLREF ?0 )",
                 *default(rt: CRuntime, _templateTypes: ObjectType[], lhs: Variable, rhs: Variable) {
                     const ltInst = rt.getOpByParams("{global}", "o(_<_)", [lhs, rhs], []);
@@ -699,6 +710,7 @@ export = {
             },
             {
                 op: "max",
+                templateTypes: [0],
                 type: "!ParamObject FUNCTION ?0 ( CLREF ?0 CLREF ?0 )",
                 *default(rt: CRuntime, _templateTypes: ObjectType[], lhs: Variable, rhs: Variable) {
                     const ltInst = rt.getOpByParams("{global}", "o(_<_)", [lhs, rhs], []);

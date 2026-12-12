@@ -656,6 +656,16 @@ const defaultOpHandler: OpHandler[] = [
         } as CFunction3
     },
     {
+        op: "o(_-_)",
+        type: "!ParamObject FUNCTION PTR ?0 ( PTR ?0 Arithmetic )",
+        default(rt: CRuntime, _types: ObjectType[], ...args: Variable[]): Variable {
+            const ptr = variables.asTrueIndexPointer(args[0]) ?? rt.raiseException("Pointer subtraction: invalid pointer");
+            const index = ptr.index - Number(rt.arithmeticValue(args[1]));
+            if (index < 0 || index > ptr.pointee.values.length) rt.raiseException("Pointer subtraction: index out of range");
+            return variables.indexPointer(ptr.pointee, index, false, null);
+        }
+    },
+    {
         op: "o(_++)",
         type: "!Pointer FUNCTION ?0 ( LREF ?0 )",
         default: function(rt: CRuntime, _templateType: [], _l: PointerVariable<PointeeVariable>): PointerVariable<PointeeVariable> {

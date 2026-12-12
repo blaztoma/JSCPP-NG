@@ -135,6 +135,7 @@ export type TypeHandlerMap = {
         defaultInitialize?: (zero: boolean) => Gen<ClassVariable>,
     };
     ownedArrayMembers?: string[];
+    copyMembers?: (rt: CRuntime, value: InitClassVariable) => Record<string, Variable>;
     braceConstructor?: boolean;
     functionDB: TypeLookup;
     functionsByID: FunctionSymbol[];
@@ -829,9 +830,6 @@ export class CRuntime {
                         this.checkFunctionAccess(fncall);
                         if (fncall.target === null) {
                             this.raiseException("Implicit cast via constructor: Constructor is defined but no implementation is found");
-                        }
-                        if (templateArgs.length > 0) {
-                            this.raiseException("Implicit cast via constructor: Not yet implemented")
                         }
                         const castYield = fncall.target(this, [], args[castAction.index]);
                         const castResult = interp.asResult(castYield) ?? (yield* castYield as Gen<InitVariable>);
