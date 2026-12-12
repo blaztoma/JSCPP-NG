@@ -7,6 +7,22 @@ export = {
     load(rt: CRuntime) {
         common.regGlobalFuncs(rt, [
             {
+                op: "iota",
+                type: "!Arithmetic !Arithmetic FUNCTION VOID ( PTR ?0 PTR ?0 ?1 )",
+                *default(rt, _types, ...args): Gen<"VOID"> {
+                    const first = variables.asTrueIndexPointer(args[0]) ?? rt.raiseException("iota(): invalid first iterator");
+                    const last = variables.asInitIndexPointer(args[1]) ?? rt.raiseException("iota(): invalid last iterator");
+                    if (first.pointee !== last.pointee || first.index < 0 || last.index < first.index || last.index > first.pointee.values.length) rt.raiseException("iota(): invalid range");
+                    const value = variables.clone(rt, args[2], "SELF", false);
+                    for (let i = first.index; i < last.index; i++) {
+                        const element = rt.unbound(variables.arrayMember(first.pointee, i) as MaybeUnboundVariable);
+                        yield* rt.invokeCall(rt.getOpByParams("{global}", "o(_=_)", [element, value], []), [], element, value);
+                        yield* rt.invokeCall(rt.getOpByParams("{global}", "o(++_)", [value], []), [], value);
+                    }
+                    return "VOID";
+                }
+            },
+            {
                 op: "accumulate",
                 type: "!ParamObject !ParamObject FUNCTION ?1 ( PTR ?0 PTR ?0 ?1 )",
                 *default(rt: CRuntime, _templateTypes, ...args: Variable[]): Gen<Variable> {

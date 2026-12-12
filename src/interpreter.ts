@@ -1639,6 +1639,10 @@ export class Interpreter extends BaseInterpreter<InterpStatement> {
                     const expression = s.Expression as XPostfixExpression_MemberAccess;
                     let holder = rt.unbound(yield* interp.visit(interp, expression.Expression, {}));
                     if (expression.type as string === "PostfixExpression_MemberPointerAccess") {
+                        for (let depth = 0; holder.t.sig === "CLASS"; depth++) {
+                            if (depth >= 32) rt.raiseException("Arrow operator chain is too deep");
+                            holder = rt.unbound(yield* rt.invokeCall(rt.getOpByParams("{global}", "o(_->_)", [holder], []), [], holder) as Gen<MaybeUnboundVariable>);
+                        }
                         const pointer = variables.asInitPointer(holder) ?? rt.raiseException("Method invocation requires a pointer to an object");
                         holder = rt.unbound(variables.deref(pointer as InitPointerVariable<Variable>) as MaybeUnboundVariable);
                     }

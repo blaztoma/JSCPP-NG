@@ -27,6 +27,12 @@ values, CSV streams and numeric formatting. See [table support and validation](d
 for the supported library subset, the 103 original acceptance programs,
 additional boundary tests, native comparison commands and bundle hash.
 
+## Matplot-style plots
+
+A host adapter runs the Matplot-style API emitted by Blockly and sends figure
+data or PNG/SVG export requests to the application. See [plot support](docs/plots-support.md)
+for the supported subset, host callback contract and validation.
+
 ## Main API: `JSCPP.run(code, input, config)`:
 
 - **code**: *string* The C++ source code to be interpreted.

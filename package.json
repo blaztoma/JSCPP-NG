@@ -40,7 +40,8 @@
     "core-native-check": "node util/compareBlocklyCore.cjs --native",
     "runtime-test": "node --test unit-tests/*.test.cjs",
     "integration-test": "mocha --require ts-node/register integration-tests/test.ts --bail",
-    "test": "npx concurrently 'npm:*-test'"
+    "test": "npx concurrently 'npm:*-test'",
+    "plots-test": "node --test unit-tests/plots-support.test.cjs"
   },
   "nyc": {
     "extension": [

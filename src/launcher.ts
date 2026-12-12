@@ -9,6 +9,7 @@ import { InitArithmeticNumValue, MaybeUnboundArithmeticVariable } from "./variab
 import { SourceFileInstance, SourceListings, validatedSourceListings } from "./vfs";
 
 const includes: { [fileName: string]: IncludeModule } = {
+    "matplot/matplot.h": require("./includes/matplot"),
     // array: require("./includes/array"),
     _bits__abs: require("./includes/bits/abs"),
     _bits__stdcpp: require("./includes/bits/stdcpp"),
@@ -192,7 +193,7 @@ function run(code: string | SourceListings, input: InputFunction, config: JSCPPC
                 }
 
                 if ((performedSteps % (_config.eventLoopSteps as number)) === 0) {
-                    await new Promise((resolve) => setImmediate(resolve));
+                    await new Promise<void>((resolve) => typeof setImmediate === "function" ? setImmediate(resolve) : setTimeout(resolve, 0));
                 }
             }
         } catch (error) {

@@ -1,3 +1,4 @@
+import type {PlotHost} from './shared/plot-types';
 import * as interp from "./interpreter";
 import { asResult } from "./interpreter";
 import { AbstractVariable, AnyType, ArithmeticBigSig, ArithmeticBigType, ArithmeticBigVariable, ArithmeticNumSig, ArithmeticNumType, ArithmeticNumVariable, ArithmeticSig, ArithmeticType, ArithmeticVariable, CFunction, ClassType, ClassVariable, Function, FunctionType, Gen, InitArithmeticBigVariable, InitArithmeticNumVariable, InitArithmeticVariable, InitClassVariable, InitIndexPointerVariable, InitPointerVariable, InitVariable, LValueHolder, LValueIndexHolder, MaybeLeft, MaybeLeftCV, MaybeUnboundVariable, ObjectType, PointeeVariable, PointerType, PointerVariable, ResultOrGen, TrueIndexPointerVariable, UnboundValue, Variable, variables } from "./variables";
@@ -45,6 +46,7 @@ export interface Stdio {
 
 
 export interface JSCPPConfig {
+    plots?: PlotHost;
     specifiers?: Specifier[];
     arithmeticResolutionMap?: { [x: string]: ArithmeticSig };
     includes?: { [fileName: string]: IncludeModule };
