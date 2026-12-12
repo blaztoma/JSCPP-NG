@@ -15,6 +15,8 @@ type IfStreamVariable = AbstractVariable<ios_base.OStreamType, IfstreamValue>;
 
 export = {
     load(rt: CRuntime) {
+        rt.include("iostream");
+        (rt.ct.referenceBases ??= {}).ifstream = ["istream"];
         if (!("ws_t" in rt.typeMap)) {
             const endl = rt.getCharArrayFromString("\n");
             rt.addToNamespace("std", "endl", endl, true);
@@ -284,6 +286,17 @@ export = {
             },
         ];
 
+        for (const handler of [...ctorHandlers]) ctorHandlers.push({
+            ...handler, type: handler.type.replace(" )", " I32 )"),
+            default(rt: CRuntime, types, ...args: Variable[]): IfStreamVariable {
+                const mode = rt.arithmeticNumValue2(args[1] as ArithmeticNumVariable);
+                const path = args[0].t.sig === "CLASS" ? (args[0] as StringVariable).members._ptr : args[0];
+                const ptr = variables.asTrueIndexPointerOfElem(path, variables.uninitArithmeticNum("I8", null)) ?? rt.raiseException("ifstream: invalid path");
+                const result = rt.defaultValue(thisType, "SELF") as IfStreamVariable;
+                _open(rt, result, ptr, mode | ios_base.openmode.in);
+                return result;
+            }
+        });
         for (const ctorHandler of ctorHandlers) {
             rt.regFunc(ctorHandler.default, thisType, ctorHandler.op, rt.typeSignature(ctorHandler.type), [-1], null);
         }
@@ -376,6 +389,10 @@ export = {
                 default(rt: CRuntime, _templateTypes, ...args: Variable[]): InitArithmeticNumVariable {
                     const [l] = args as [IfStreamVariable];
                     let b = l.members.buf;
+                    if (b.index >= b.pointee.values.length - 1) {
+                        l.members.eofbit.value = 1;
+                        return variables.arithmeticNum("I32", -1, null);
+                    }
                     if ((l.members.eofbit.value | l.members.failbit.value | l.members.badbit.value) === 0) {
                         const top = variables.arrayMember(b.pointee, b.index);
                         const retv = variables.arithmeticNum("I32", rt.arithmeticNumValue2(top), null, false);
@@ -392,7 +409,7 @@ export = {
                 default(rt: CRuntime, _templateTypes, ...args: Variable[]): InitArithmeticNumVariable {
                     const [l] = args as [IfStreamVariable];
                     let b = l.members.buf;
-                    if (b.pointee.values.length <= b.index) {
+                    if (b.pointee.values.length - 1 <= b.index) {
                         l.members.eofbit.value = 1;
                         l.members.failbit.value = 1;
                         return variables.arithmeticNum("I32", -1, null);
@@ -426,7 +443,7 @@ export = {
                 default(rt: CRuntime, _templateTypes, ...args: Variable[]): IfStreamVariable {
                     const [l, ch] = args as [IfStreamVariable, ArithmeticNumVariable];
                     let b = l.members.buf;
-                    if (b.pointee.values.length <= b.index) {
+                    if (b.pointee.values.length - 1 <= b.index) {
                         l.members.eofbit.value = 1;
                         l.members.failbit.value = 1;
                     } else {
@@ -567,13 +584,14 @@ export = {
             },
         ]);
 
-        const _open = function(_rt: CRuntime, _this: IfStreamVariable, right: TrueIndexPointerVariable<ArithmeticNumVariable>): number {
-            const fd = _rt.openFile(right, ios_base.openmode.in);
+        const _open = function(_rt: CRuntime, _this: IfStreamVariable, right: TrueIndexPointerVariable<ArithmeticNumVariable>, mode = ios_base.openmode.in): number {
+            const fd = _rt.openFile(right, mode);
 
             if (fd !== -1) {
                 variables.arithmeticNumAssign(rt, _this.members.fd, fd);
                 _this.members._is_open.value = 1;
                 variables.indexPointerAssign(rt, _this.members.buf, _rt.fileRead(_this.members.fd).pointee, 0);
+                if (mode & ios_base.openmode.ate) _this.members.buf.index = _this.members.buf.pointee.values.length - 1;
             } else {
                 _this.members.failbit.value = 1;
             }

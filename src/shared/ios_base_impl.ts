@@ -125,6 +125,9 @@ export function defineOstream(rt: CRuntime, name: string, moreMembers: MemberObj
                     return num !== 0 ? "true" : "false";
                 }
                 if (numProperties.isFloat) {
+                    if (Number.isNaN(num)) return "nan";
+                    if (num === Infinity) return "inf";
+                    if (num === -Infinity) return "-inf";
                     const prec = l.members.precision.value;
                     switch (l.members.float_display_mode.value) {
                         case ios_base.iomanip_token_mode.fixed:

@@ -180,6 +180,16 @@ export = {
             },
         ]);
         common.regMemberFuncs(rt, "vector", [
+            ...[true, false].map(isConst => ({op: "at",
+                type: `!ParamObject FUNCTION ${isConst ? "CLREF" : "LREF"} ?0 ( ${isConst ? "CLREF" : "LREF"} CLASS vector < ?0 > I32 )`,
+                isOverrideOf: isConst ? undefined : "!ParamObject FUNCTION CLREF ?0 ( CLREF CLASS vector < ?0 > I32 )",
+                default(rt: CRuntime, _types: unknown, ...args: Variable[]): Variable {
+                    const vec = args[0] as VectorVariable<Variable>;
+                    const index = rt.arithmeticNumValue2(args[1] as ArithmeticNumVariable);
+                    if (index < 0 || index >= vec.members._sz.value) rt.raiseException("vector::at(): index out of range");
+                    const value = rt.unbound(variables.arrayMember(vec.members._ptr.pointee, vec.members._ptr.index + index) as MaybeUnboundVariable);
+                    return isConst ? {...value, isConst: true} as Variable : value;
+                }})),
             {
                 op: "begin",
                 type: "!ParamObject FUNCTION PTR ?0 ( CLREF CLASS vector < ?0 > )",

@@ -290,11 +290,12 @@ export function arrayValuesEqual(a: string[], b: string[]): boolean {
     return true;
 }
 
-export type CastAction = {
+export type CastAction = {type: "BASE_REFERENCE"} | {
     type: "ARITHMETIC",
     targetSig: ArithmeticSig,
 } | {
     type: "CTOR"
+    targetType?: string[],
     fnsig: string,
     domain: string,
 } | {
@@ -327,6 +328,7 @@ export type MemberTypeConversionTable = { [classId: string]: { [memberTypeId: st
 
 export type ConversionTables = {
     implicit: ImplicitConversionTable,
+    referenceBases?: Record<string, string[]>,
     list: ListConversionTable
     memberType: MemberTypeConversionTable,
 }
@@ -478,6 +480,15 @@ function parseFunctionMatchInner(parser: LLParser, scope: NonTerm, pair: Functio
                     retv = false;
                     return;
                 }
+                // Library stream base references borrow the same object and buffer.
+                if (["LREF", "CLREF"].includes(pair.subtype[0]) && ["LREF", "CLREF"].includes(pair.supertype[0]) &&
+                    pair.subtype[1] === "CLASS" && pair.supertype[1] === "CLASS" &&
+                    ct.referenceBases?.[pair.subtype[2]]?.includes(pair.supertype[2]) &&
+                    pair.subtype[3] === "<" && pair.subtype[4] === ">" && pair.supertype[3] === "<" && pair.supertype[4] === ">") {
+                    pair.subtype = [...pair.subtype];
+                    pair.subtype[2] = pair.supertype[2];
+                    result.castActions.push({index: pair.firstLevelParamBreadth, cast: {type: "BASE_REFERENCE"}});
+                }
                 function tryMatchMemberType(wsuper: string[], wsuperRadical: string[], wsubPrefix: string[], wsuperPrefix: string[]) {
                     const memberTypeName = wsuper[1];
                     let sourceClass: string[];
@@ -601,7 +612,7 @@ function parseFunctionMatchInner(parser: LLParser, scope: NonTerm, pair: Functio
                                     if (superParamInline in ct.implicit && subParamInline in ct.implicit[superParamInline]) {
                                         retv = null;
                                         valueAction = "CAST";
-                                        result.castActions.push({ index: pair.firstLevelParamBreadth, cast: { type: "CTOR", ...ct.implicit[superParamInline][subParamInline] } });
+                                        result.castActions.push({ index: pair.firstLevelParamBreadth, cast: { type: "CTOR", targetType: superParamArray, ...ct.implicit[superParamInline][subParamInline] } });
                                         pair.subtype = tmpSubRadical;
                                         pair.supertype = tmpSuperRadical;
                                     }
@@ -653,7 +664,7 @@ function parseFunctionMatchInner(parser: LLParser, scope: NonTerm, pair: Functio
                             if (superParamInline in ct.implicit && subParamInline in ct.implicit[superParamInline]) {
                                 retv = null;
                                 valueAction = "CAST";
-                                result.castActions.push({ index: pair.firstLevelParamBreadth, cast: { type: "CTOR", ...ct.implicit[superParamInline][subParamInline] } });
+                                result.castActions.push({ index: pair.firstLevelParamBreadth, cast: { type: "CTOR", targetType: superParamArray, ...ct.implicit[superParamInline][subParamInline] } });
                                 pair.subtype = tmpSubRadical;
                                 pair.supertype = tmpSuperRadical;
                             }

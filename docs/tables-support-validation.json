@@ -1,0 +1,737 @@
+{
+  "date": "2026-12-12",
+  "branch": "codex/tables-statistics",
+  "baseCommit": "5f6db96",
+  "runtime": {
+    "path": "dist/JSCPP.js",
+    "sha256": "0df5d0a0c89db9a9c20be04ff1e37d6ef3a081d9ab2170fe17e0c29491ecbedd"
+  },
+  "compiler": "MSVC 14.51.36231 x64 /std:c++17 /utf-8",
+  "baseline": {
+    "generatedMatches": 38,
+    "generatedTotal": 72,
+    "dependencyMatches": 4,
+    "dependencyTotal": 31,
+    "runtimeSha256": "70f809b7c3e7acdd18dc05c16238acf9cd405ee944d0d6f93d4cf9274b043938"
+  },
+  "checks": {
+    "unchangedOriginalSources": 103,
+    "generatedNativeMatches": 72,
+    "dependencyNativeMatches": 31,
+    "additionalNativeMatches": 32,
+    "nativeValidTotal": 135,
+    "nativeRejected": 5,
+    "runtimePassed": 218,
+    "runtimeTotal": 218,
+    "classNativeMatches": 22,
+    "shellAuditPassed": 30,
+    "legacyCases": 57,
+    "legacyBaselinePass": 44,
+    "legacyCurrentPass": 44,
+    "newLegacyRegressions": 0
+  },
+  "nativeResults": [
+    {
+      "id": "example-basic",
+      "match": true,
+      "elapsedMs": 68
+    },
+    {
+      "id": "example-extended",
+      "match": true,
+      "elapsedMs": 66
+    },
+    {
+      "id": "read-count",
+      "match": true,
+      "elapsedMs": 24
+    },
+    {
+      "id": "show-table",
+      "match": true,
+      "elapsedMs": 19
+    },
+    {
+      "id": "select-columns",
+      "match": true,
+      "elapsedMs": 21
+    },
+    {
+      "id": "select-no-columns",
+      "match": true,
+      "elapsedMs": 20
+    },
+    {
+      "id": "column-to-list",
+      "match": true,
+      "elapsedMs": 21
+    },
+    {
+      "id": "filter-EQ",
+      "match": true,
+      "elapsedMs": 22
+    },
+    {
+      "id": "filter-NE",
+      "match": true,
+      "elapsedMs": 21
+    },
+    {
+      "id": "filter-GT",
+      "match": true,
+      "elapsedMs": 20
+    },
+    {
+      "id": "filter-GE",
+      "match": true,
+      "elapsedMs": 22
+    },
+    {
+      "id": "filter-LT",
+      "match": true,
+      "elapsedMs": 20
+    },
+    {
+      "id": "filter-LE",
+      "match": true,
+      "elapsedMs": 25
+    },
+    {
+      "id": "head-0",
+      "match": true,
+      "elapsedMs": 20
+    },
+    {
+      "id": "head-2",
+      "match": true,
+      "elapsedMs": 22
+    },
+    {
+      "id": "head-100",
+      "match": true,
+      "elapsedMs": 20
+    },
+    {
+      "id": "sort-one-key",
+      "match": true,
+      "elapsedMs": 22
+    },
+    {
+      "id": "sort-multiple-keys",
+      "match": true,
+      "elapsedMs": 25
+    },
+    {
+      "id": "aggregate-sum",
+      "match": true,
+      "elapsedMs": 21
+    },
+    {
+      "id": "aggregate-empty-sum",
+      "match": true,
+      "elapsedMs": 22
+    },
+    {
+      "id": "aggregate-mean",
+      "match": true,
+      "elapsedMs": 20
+    },
+    {
+      "id": "aggregate-empty-mean",
+      "match": true,
+      "elapsedMs": 23
+    },
+    {
+      "id": "aggregate-min",
+      "match": true,
+      "elapsedMs": 20
+    },
+    {
+      "id": "aggregate-empty-min",
+      "match": true,
+      "elapsedMs": 21
+    },
+    {
+      "id": "aggregate-max",
+      "match": true,
+      "elapsedMs": 24
+    },
+    {
+      "id": "aggregate-empty-max",
+      "match": true,
+      "elapsedMs": 19
+    },
+    {
+      "id": "aggregate-median",
+      "match": true,
+      "elapsedMs": 29
+    },
+    {
+      "id": "aggregate-empty-median",
+      "match": true,
+      "elapsedMs": 23
+    },
+    {
+      "id": "aggregate-count",
+      "match": true,
+      "elapsedMs": 18
+    },
+    {
+      "id": "aggregate-empty-count",
+      "match": true,
+      "elapsedMs": 20
+    },
+    {
+      "id": "group-sum",
+      "match": true,
+      "elapsedMs": 25
+    },
+    {
+      "id": "group-mean",
+      "match": true,
+      "elapsedMs": 27
+    },
+    {
+      "id": "group-min",
+      "match": true,
+      "elapsedMs": 28
+    },
+    {
+      "id": "group-max",
+      "match": true,
+      "elapsedMs": 26
+    },
+    {
+      "id": "group-median",
+      "match": true,
+      "elapsedMs": 29
+    },
+    {
+      "id": "group-count",
+      "match": true,
+      "elapsedMs": 25
+    },
+    {
+      "id": "group-row-count",
+      "match": true,
+      "elapsedMs": 24
+    },
+    {
+      "id": "group-empty",
+      "match": true,
+      "elapsedMs": 20
+    },
+    {
+      "id": "group-text-sum",
+      "match": true,
+      "elapsedMs": 27
+    },
+    {
+      "id": "group-text-min",
+      "match": true,
+      "elapsedMs": 24
+    },
+    {
+      "id": "group-text-max",
+      "match": true,
+      "elapsedMs": 26
+    },
+    {
+      "id": "group-text-count",
+      "match": true,
+      "elapsedMs": 27
+    },
+    {
+      "id": "group-bool-sum",
+      "match": true,
+      "elapsedMs": 28
+    },
+    {
+      "id": "group-bool-mean",
+      "match": true,
+      "elapsedMs": 25
+    },
+    {
+      "id": "group-bool-min",
+      "match": true,
+      "elapsedMs": 30
+    },
+    {
+      "id": "group-bool-max",
+      "match": true,
+      "elapsedMs": 23
+    },
+    {
+      "id": "group-bool-median",
+      "match": true,
+      "elapsedMs": 27
+    },
+    {
+      "id": "group-bool-count",
+      "match": true,
+      "elapsedMs": 24
+    },
+    {
+      "id": "dropna-no-nullable",
+      "match": true,
+      "elapsedMs": 21
+    },
+    {
+      "id": "nullable-int",
+      "match": true,
+      "elapsedMs": 18
+    },
+    {
+      "id": "nullable-double",
+      "match": true,
+      "elapsedMs": 20
+    },
+    {
+      "id": "nullable-string",
+      "match": true,
+      "elapsedMs": 21
+    },
+    {
+      "id": "nullable-bool",
+      "match": true,
+      "elapsedMs": 24
+    },
+    {
+      "id": "nullable-dropna",
+      "match": true,
+      "elapsedMs": 33
+    },
+    {
+      "id": "nullable-filter",
+      "match": true,
+      "elapsedMs": 27
+    },
+    {
+      "id": "nullable-sort",
+      "match": true,
+      "elapsedMs": 36
+    },
+    {
+      "id": "nullable-numeric-list",
+      "match": true,
+      "elapsedMs": 32
+    },
+    {
+      "id": "nullable-count-vs-size",
+      "match": true,
+      "elapsedMs": 45
+    },
+    {
+      "id": "csv-simple-crlf",
+      "match": true,
+      "elapsedMs": 17
+    },
+    {
+      "id": "csv-simple-one-column",
+      "match": true,
+      "elapsedMs": 14
+    },
+    {
+      "id": "csv-simple-decimal",
+      "match": true,
+      "elapsedMs": 21
+    },
+    {
+      "id": "csv-simple-thousands",
+      "match": true,
+      "elapsedMs": 22
+    },
+    {
+      "id": "csv-full-basic",
+      "match": true,
+      "elapsedMs": 46
+    },
+    {
+      "id": "csv-full-reordered-quoted-bom",
+      "match": true,
+      "elapsedMs": 50
+    },
+    {
+      "id": "read-long",
+      "match": true,
+      "elapsedMs": 18
+    },
+    {
+      "id": "read-long-long",
+      "match": true,
+      "elapsedMs": 18
+    },
+    {
+      "id": "function-table-parameter-return",
+      "match": true,
+      "elapsedMs": 23
+    },
+    {
+      "id": "list-copy-isolation",
+      "match": true,
+      "elapsedMs": 23
+    },
+    {
+      "id": "nan-call",
+      "match": true,
+      "elapsedMs": 10
+    },
+    {
+      "id": "optional-default-value",
+      "match": true,
+      "elapsedMs": 7
+    },
+    {
+      "id": "optional-equality",
+      "match": true,
+      "elapsedMs": 8
+    },
+    {
+      "id": "lambda-inferred",
+      "match": true,
+      "elapsedMs": 11
+    },
+    {
+      "id": "lambda-explicit-control",
+      "match": true,
+      "elapsedMs": 11
+    },
+    {
+      "id": "vector-at",
+      "match": true,
+      "elapsedMs": 7
+    },
+    {
+      "id": "string-clear",
+      "match": true,
+      "elapsedMs": 8
+    },
+    {
+      "id": "string-remove-erase",
+      "match": true,
+      "elapsedMs": 14
+    },
+    {
+      "id": "algorithm-replace",
+      "match": true,
+      "elapsedMs": 9
+    },
+    {
+      "id": "istream-char-input",
+      "match": true,
+      "elapsedMs": 8
+    },
+    {
+      "id": "istream-type",
+      "match": true,
+      "elapsedMs": 6
+    },
+    {
+      "id": "stol-stoll",
+      "match": true,
+      "elapsedMs": 6
+    },
+    {
+      "id": "string-hex-byte-escape",
+      "match": true,
+      "elapsedMs": 7
+    },
+    {
+      "id": "binary-ifstream",
+      "match": true,
+      "elapsedMs": 8
+    },
+    {
+      "id": "extra-double-list-output",
+      "match": true,
+      "elapsedMs": 27
+    },
+    {
+      "id": "extra-double-list-iteration",
+      "match": true,
+      "elapsedMs": 18
+    },
+    {
+      "id": "extra-single-row-aggregate-min",
+      "match": true,
+      "elapsedMs": 23
+    },
+    {
+      "id": "extra-single-row-aggregate-max",
+      "match": true,
+      "elapsedMs": 21
+    },
+    {
+      "id": "extra-string-empty-temporary",
+      "match": true,
+      "elapsedMs": 9
+    },
+    {
+      "id": "extra-accumulate-string",
+      "match": true,
+      "elapsedMs": 8
+    },
+    {
+      "id": "extra-accumulate-int-double",
+      "match": true,
+      "elapsedMs": 8
+    },
+    {
+      "id": "extra-min-singleton-int",
+      "match": true,
+      "elapsedMs": 9
+    },
+    {
+      "id": "extra-max-singleton-int",
+      "match": true,
+      "elapsedMs": 9
+    },
+    {
+      "id": "extra-min-singleton-double",
+      "match": true,
+      "elapsedMs": 8
+    },
+    {
+      "id": "extra-max-singleton-double",
+      "match": true,
+      "elapsedMs": 8
+    },
+    {
+      "id": "extra-min-singleton-string",
+      "match": true,
+      "elapsedMs": 11
+    },
+    {
+      "id": "extra-max-singleton-string",
+      "match": true,
+      "elapsedMs": 12
+    },
+    {
+      "id": "extra-min-singleton-bool",
+      "match": true,
+      "elapsedMs": 8
+    },
+    {
+      "id": "extra-max-singleton-bool",
+      "match": true,
+      "elapsedMs": 8
+    },
+    {
+      "id": "extra-file-as-istream",
+      "match": true,
+      "elapsedMs": 8
+    },
+    {
+      "id": "extra-ifstream-get-peek",
+      "match": true,
+      "elapsedMs": 8
+    },
+    {
+      "id": "extra-hex-byte-length",
+      "match": true,
+      "elapsedMs": 7
+    },
+    {
+      "id": "extra-string-first-of",
+      "match": true,
+      "elapsedMs": 7
+    },
+    {
+      "id": "extra-floating-classification",
+      "match": true,
+      "elapsedMs": 10
+    },
+    {
+      "id": "extra-chars-header",
+      "match": true,
+      "elapsedMs": 4
+    },
+    {
+      "id": "extrema-ranges",
+      "match": true,
+      "elapsedMs": 17
+    },
+    {
+      "id": "accumulate-conversions",
+      "match": true,
+      "elapsedMs": 17
+    },
+    {
+      "id": "accumulate-text-copy",
+      "match": true,
+      "elapsedMs": 16
+    },
+    {
+      "id": "optional-zero-false-braces",
+      "match": true,
+      "elapsedMs": 14
+    },
+    {
+      "id": "optional-copy-reset",
+      "match": true,
+      "elapsedMs": 14
+    },
+    {
+      "id": "optional-struct-vector",
+      "match": true,
+      "elapsedMs": 15
+    },
+    {
+      "id": "optional-parameters-return",
+      "match": true,
+      "elapsedMs": 12
+    },
+    {
+      "id": "optional-const-ref",
+      "match": true,
+      "elapsedMs": 12
+    },
+    {
+      "id": "nan-through-values",
+      "match": true,
+      "elapsedMs": 14
+    },
+    {
+      "id": "sort-subrange-stability",
+      "match": true,
+      "elapsedMs": 20
+    },
+    {
+      "id": "auto-evaluated-once",
+      "match": true,
+      "elapsedMs": 14
+    },
+    {
+      "id": "string-prefix-nul-erase",
+      "match": true,
+      "elapsedMs": 19
+    },
+    {
+      "id": "string-byte-literals",
+      "match": true,
+      "elapsedMs": 12
+    },
+    {
+      "id": "string-iterator-copy",
+      "match": true,
+      "elapsedMs": 15
+    },
+    {
+      "id": "stream-reference-position",
+      "match": true,
+      "elapsedMs": 17
+    },
+    {
+      "id": "stream-empty-and-ate",
+      "match": true,
+      "elapsedMs": 12
+    },
+    {
+      "id": "to-chars-buffer",
+      "match": true,
+      "elapsedMs": 16
+    },
+    {
+      "id": "to-chars-integer-bases",
+      "match": true,
+      "elapsedMs": 18
+    },
+    {
+      "id": "to-chars-floating",
+      "match": true,
+      "elapsedMs": 17
+    },
+    {
+      "id": "optional-held-reference",
+      "match": true,
+      "elapsedMs": 13
+    },
+    {
+      "id": "optional-long-types",
+      "match": true,
+      "elapsedMs": 18
+    },
+    {
+      "id": "to-chars-float32",
+      "match": true,
+      "elapsedMs": 14
+    },
+    {
+      "id": "to-chars-binary64-sample",
+      "match": true,
+      "elapsedMs": 54
+    },
+    {
+      "id": "group-scale-0",
+      "match": true,
+      "elapsedMs": 20
+    },
+    {
+      "id": "group-scale-1",
+      "match": true,
+      "elapsedMs": 22
+    },
+    {
+      "id": "group-scale-100",
+      "match": true,
+      "elapsedMs": 56
+    },
+    {
+      "id": "group-scale-1000",
+      "match": true,
+      "elapsedMs": 253
+    },
+    {
+      "id": "csv-full-multiline-crlf",
+      "match": true,
+      "elapsedMs": 38
+    },
+    {
+      "id": "csv-nullable-trailing-fields",
+      "match": true,
+      "elapsedMs": 26
+    },
+    {
+      "id": "group-scale-1000-groups-20",
+      "match": true,
+      "elapsedMs": 412
+    },
+    {
+      "id": "group-scale-100-groups-100",
+      "match": true,
+      "elapsedMs": 193
+    },
+    {
+      "id": "nullable-sort-ascending",
+      "match": true,
+      "elapsedMs": 36
+    }
+  ],
+  "nativeRejects": [
+    {
+      "id": "const-vector-at",
+      "match": true
+    },
+    {
+      "id": "const-optional",
+      "match": true
+    },
+    {
+      "id": "optional-invalid-type",
+      "match": true
+    },
+    {
+      "id": "lambda-conflicting-returns",
+      "match": true
+    },
+    {
+      "id": "lambda-void-value-returns",
+      "match": true
+    }
+  ],
+  "shellVendor": {
+    "changed": false,
+    "sha256": "05ace3c416fce6e6b49b8adb27ba5031ba53ad88f6332dcda733fe29a1d81328"
+  },
+  "deployment": false
+}

@@ -28,7 +28,7 @@ function binaryArithmeticOp(rt: CRuntime, l: ArithmeticVariable, r: ArithmeticVa
     const rv = rt.arithmeticValue(r);
     const retType = rt.promoteNumeric(l.t, r.t);
     if (retType.sig in variables.arithmeticNumSig) {
-        const ret = variables.arithmeticNum(retType.sig as ArithmeticNumSig, op(lv, rv) as number, null);
+        const ret = variables.arithmeticNum(retType.sig as ArithmeticNumSig, op(Number(lv), Number(rv)) as number, null);
         rt.adjustArithmeticNumValue(ret);
         return ret;
     } else {
@@ -624,6 +624,15 @@ const defaultOpHandler: OpHandler[] = [
             }
             rt.raiseException("(Segmentation fault) attempt to access a non-array pointer member outside the bounds")
         } as CFunction3
+    },
+    {
+        op: "o(_-_)", type: "!ParamObject FUNCTION I32 ( PTR ?0 PTR ?0 )",
+        default(rt: CRuntime, _types: ObjectType[], ...args: Variable[]): Variable {
+            const first = variables.asTrueIndexPointer(args[0]) ?? rt.raiseException("Pointer subtraction: invalid pointer");
+            const last = variables.asTrueIndexPointer(args[1]) ?? rt.raiseException("Pointer subtraction: invalid pointer");
+            if (first.pointee !== last.pointee) rt.raiseException("Pointer subtraction: different memory regions");
+            return variables.arithmeticNum("I32", first.index - last.index, null);
+        }
     },
     {
         op: "o(_+_)",

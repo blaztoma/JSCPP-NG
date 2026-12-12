@@ -8,24 +8,24 @@ export = {
         common.regGlobalFuncs(rt, [
             {
                 op: "accumulate",
-                type: "!ParamObject FUNCTION PTR ?0 ( PTR ?0 PTR ?0 ?0 )",
+                type: "!ParamObject !ParamObject FUNCTION ?1 ( PTR ?0 PTR ?0 ?1 )",
                 *default(rt: CRuntime, _templateTypes, ...args: Variable[]): Gen<Variable> {
-                    const [_first, _last, init] = args as [PointerVariable<PointeeVariable>, PointerVariable<PointeeVariable>, Variable];
+                    const [_first, _last, initial] = args as [PointerVariable<PointeeVariable>, PointerVariable<PointeeVariable>, Variable];
                     if (_first.t.pointee.sig === "FUNCTION" || _last.t.pointee.sig === "FUNCTION") {
                         rt.raiseException("accumulate(): Expected a pointer to an object variable");
                     }
-                    const first = variables.asInitIndexPointer(_first) ?? rt.raiseException("find(): Expected 'first' to point to an element");
+                    const init = variables.clone(rt, initial, "SELF", false);
+                    const first = variables.asTrueIndexPointer(_first) ?? rt.raiseException("find(): Expected 'first' to point to an element");
                     const last = variables.asInitIndexPointer(_last) ?? rt.raiseException("find(): Expected 'last' to point to an element");
                     if (first.pointee !== last.pointee) {
                         rt.raiseException("accumulate(): Expected 'first' and 'last' to point to an element of the same memory region");
                     }
-                    const addInst = rt.getOpByParams("{global}", "o(_+_)", [init, init], []);
-                    const setInst = rt.getOpByParams("{global}", "o(_=_)", [init, init], []);
-                    for (; first.index < last.index; first.index++) {
-                        const sumYield = rt.invokeCall(addInst, [], rt.unbound(variables.deref(first) as MaybeUnboundVariable), init) as ResultOrGen<Variable>;
-                        const sumResult = asResult(sumYield) ?? (yield* sumYield as Gen<Variable>);
-                        const setYield = rt.invokeCall(setInst, [], init, sumResult) as ResultOrGen<"VOID">;
-                        asResult(setYield) ?? (yield* setYield as Gen<"VOID">);
+                    if (first.index < 0 || last.index < first.index || last.index > first.pointee.values.length) rt.raiseException("accumulate(): invalid range");
+                    for (let i = first.index; i < last.index; i++) {
+                        const elem = rt.unbound(variables.arrayMember(first.pointee, i) as MaybeUnboundVariable);
+                        const sum = yield* rt.invokeCall(rt.getOpByParams("{global}", "o(_+_)", [init, elem], []), [], init, elem);
+                        if (sum === "VOID") rt.raiseException("accumulate(): addition returned void");
+                        yield* rt.invokeCall(rt.getOpByParams("{global}", "o(_=_)", [init, sum], []), [], init, sum);
                     }
                     return init;
                 }

@@ -129,11 +129,13 @@ export interface FunctionSymbol {
 export type TypeHandlerMap = {
     sourceClass?: {
         aggregate: boolean,
+        fieldTypes?: Record<string, ObjectType>,
         fieldAccess: Record<string, "public" | "private" | "protected">,
         initializeValues?: (values: Variable[]) => Gen<ClassVariable>,
         defaultInitialize?: (zero: boolean) => Gen<ClassVariable>,
     };
     ownedArrayMembers?: string[];
+    braceConstructor?: boolean;
     functionDB: TypeLookup;
     functionsByID: FunctionSymbol[];
     memberObjectListCreator: MemberObjectListCreator;
@@ -802,6 +804,7 @@ export class CRuntime {
     *convertParams(actions: typecheck.ParseFunctionMatchInnerResult, templateArgs: ObjectType[], args: Variable[]): Gen<void> {
         for (const castAction of actions.castActions) {
             switch (castAction.cast.type) {
+                case "BASE_REFERENCE": break; // Preserve library stream identity and dispatch.
                 case "ARITHMETIC":
                     {
                         const castYield = this.cast({ sig: castAction.cast.targetSig }, this.expectValue(args[castAction.index]));
@@ -810,6 +813,14 @@ export class CRuntime {
                     break;
                 case "CTOR":
                     {
+                        if (castAction.cast.targetType) {
+                            const target = typecheck.parseToObjectType(this.parser, castAction.cast.targetType);
+                            if (target?.sig === "CLASS" && target.templateSpec.length) {
+                                const result = this.cast(target, this.expectValue(args[castAction.index]));
+                                args[castAction.index] = asResult(result) ?? (yield* result as Gen<InitVariable>);
+                                break;
+                            }
+                        }
                         const fnid = this.typeMap[castAction.cast.domain].functionDB.matchExactOverload("o(_ctor)", castAction.cast.fnsig);
                         if (fnid === -1) {
                             this.raiseException("Implicit cast via constructor: Failed to cast (expected a match)");
@@ -1214,6 +1225,7 @@ export class CRuntime {
 
     inrange(x: number | bigint, t: ArithmeticType, onError?: () => string) {
         const properties = variables.arithmeticProperties[t.sig];
+        if (properties.isFloat && typeof x === "number" && !Number.isFinite(x)) return true;
         const overflow = !((x <= properties.maxv) && (x >= properties.minv));
         if (onError && overflow) {
             const errorMsg = onError();
@@ -1440,7 +1452,7 @@ export class CRuntime {
         let memoryObject = variables.arrayMemory<ArithmeticNumVariable>({ sig: "I8" }, new Array<ArithmeticNumVariable>())
         array.forEach((iv, ii) => {
             const lvHolder: LValueIndexHolder<ArithmeticNumVariable> = { array: memoryObject, index: ii };
-            memoryObject.values.push(variables.arithmeticNum("I8", iv, lvHolder, false));
+            memoryObject.values.push(variables.arithmeticNum("I8", iv > 127 ? iv - 256 : iv, lvHolder, false));
         })
         // add a null-terminator ('\0')
         const lvHolder: LValueIndexHolder<ArithmeticNumVariable> = { array: memoryObject, index: array.length };
@@ -1539,8 +1551,9 @@ export class CRuntime {
         // A value return can use the same converting constructor as initialisation.
         // Resolve the constructor normally rather than special-casing std::string.
         if (target.sig === "CLASS") {
-            const constructor = this.tryGetFuncByParams(target, "o(_ctor)", [v], []);
-            if (constructor !== null) return this.invokeCall(constructor, [], v) as ResultOrGen<InitVariable>;
+            const templates = target.templateSpec.length ? [variables.toStringSequence(this, target, false, false)] : [];
+            const constructor = this.tryGetFuncByParams(target, "o(_ctor)", [v], templates);
+            if (constructor !== null) return this.invokeCall(constructor, templates.length ? [target] : [], v) as ResultOrGen<InitVariable>;
         }
         this.raiseException("Cast: Type error or not yet implemented");
     };

@@ -20,6 +20,13 @@ including inline constructors and methods, access control, `this`, and object
 values/references in vectors. See [class support and validation](docs/class-support.md)
 for the supported syntax, current limits, and regression commands.
 
+## Blockly tables and statistics
+
+The current Shell table blocks run through ordinary C++17 algorithms, optional
+values, CSV streams and numeric formatting. See [table support and validation](docs/tables-support.md)
+for the supported library subset, the 103 original acceptance programs,
+additional boundary tests, native comparison commands and bundle hash.
+
 ## Main API: `JSCPP.run(code, input, config)`:
 
 - **code**: *string* The C++ source code to be interpreted.

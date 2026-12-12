@@ -65,7 +65,7 @@ export function* defineClass(interp: Interpreter, node: ClassDeclaration): Gen<v
         }
     }, [], {});
     const domain = rt.typeMap[node.name];
-    domain.sourceClass = { aggregate: true, fieldAccess };
+    domain.sourceClass = { aggregate: true, fieldAccess, fieldTypes: {} };
 
     for (const member of node.members) {
         if (member.type === "AccessSpecifier") { access = member.access; continue; }
@@ -81,6 +81,7 @@ export function* defineClass(interp: Interpreter, node: ClassDeclaration): Gen<v
             const result = yield* interp.visit(interp, dec.Declarator, { basetype });
             if (fields.some(field => field.name === result.name)) rt.raiseException(`Duplicate member '${result.name}'`);
             if (variables.typesEqual(result.type.t, type)) rt.raiseException(`Class '${node.name}' cannot contain itself by value`);
+            domain.sourceClass.fieldTypes![result.name] = result.type.t;
             fields.push({ name: result.name, type: result.type.t, isConst: member.MemberType.includes("const"), initializer: dec.Initializers });
             fieldAccess[result.name] = access;
             domain.dataMemberNames.push(result.name);

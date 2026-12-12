@@ -1,3 +1,4 @@
+import { deduceLambdaReturn } from "./lambda";
 import { resolveIdentifier } from "./shared/string_utils";
 import { CRuntime, FunctionCallInstance, MemberMap, MemberObject, OpSignature, RuntimeScope } from "./rt";
 import { ClassType, ClassVariable, MaybeLeft, MaybeUnboundArithmeticVariable, ObjectType, PointerType, Variable, variables, MaybeUnboundVariable, InitIndexPointerVariable, FunctionType, ResultOrGen, Gen, MaybeLeftCV, Function, InitPointerVariable, PointerVariable, ArithmeticNumVariable, ArithmeticNumSig, ArithmeticBigSig, InitArithmeticBigVariable, InitArithmeticNumVariable, ArithmeticBigVariable, TrueIndexPointerVariable, NullptrVariable } from "./variables";
@@ -179,6 +180,7 @@ export interface XBinOpExpression extends StatementMeta {
 }
 export interface XStringLiteral extends StatementMeta {
     type: "StringLiteral",
+    parts?: (string | {byte: number})[],
     value: string,
     prefix: string | null;
 }
@@ -639,8 +641,8 @@ export class Interpreter extends BaseInterpreter<InterpStatement> {
                         let value: Variable;
                         if (dec.Declarator.Reference) {
                             if (!initSpec || initSpec.type !== "Initializer_expr") rt.raiseException("A reference requires an initializer");
-                            value = rt.unbound(yield* interp.visit(interp, (initSpec as XInitializerExpr).Expression));
-                            if (!variables.typesEqual(value.t, type.t) || value.lvHolder === null || (value.isConst && !isConst)) {
+                            value = rt.unbound(deducedType && i === 0 && !param.deducedType ? basetype as MaybeUnboundVariable : yield* interp.visit(interp, (initSpec as XInitializerExpr).Expression));
+                            if ((!variables.typesEqual(value.t, type.t) && !(value.t.sig === "CLASS" && rt.ct.referenceBases?.[value.t.identifier]?.includes(type.t.identifier))) || value.lvHolder === null || (value.isConst && !isConst)) {
                                 rt.raiseException("Invalid class reference initializer");
                             }
                             if (isConst) value = { ...value, isConst: true } as Variable;
@@ -651,7 +653,7 @@ export class Interpreter extends BaseInterpreter<InterpStatement> {
                                 for (const expression of (rhs[0] as any).Expressions) args.push(rt.unbound(yield* interp.visit(interp, expression)));
                                 value = yield* construct(rt, type.t, args);
                             } else if (initSpec) {
-                                value = rt.unbound(yield* interp.visit(interp, initSpec, { typeHint: type.t }));
+                                value = rt.unbound(deducedType && i === 0 && !param.deducedType ? basetype as MaybeUnboundVariable : yield* interp.visit(interp, initSpec, { typeHint: type.t }));
                                 if (!variables.typesEqual(value.t, type.t)) value = yield* construct(rt, type.t, [value]);
                             } else value = yield* rt.defaultValue2(type.t, "SELF", rt.scope.length <= 1);
                             if (!rt.typeMap[rt.domainString(type.t)]?.sourceClass || (initSpec?.type === "Initializer_expr" && value.lvHolder !== null)) {
@@ -734,7 +736,7 @@ export class Interpreter extends BaseInterpreter<InterpStatement> {
                             const initVarYield = (initSpec === null)
                                 ? rt.defaultValue2(decType.t, "SELF", isGlobal)
                                 : ((i === 0 && "state" in basetype1)
-                                    ? basetype1 as MaybeUnboundVariable
+                                    ? basetype as MaybeUnboundVariable
                                     : interp.visit(interp, (initSpec as XInitializerExpr).Expression) as Gen<MaybeUnboundVariable | "VOID">
                                 );
                             const initVarOrVoid = asResult(initVarYield) ?? (yield* (initVarYield as Gen<MaybeUnboundVariable | "VOID">));
@@ -892,6 +894,11 @@ export class Interpreter extends BaseInterpreter<InterpStatement> {
                 } = interp);
                 const typeHint = param.typeHint ?? null;
                 if (typeHint?.sig === "CLASS") {
+                    if (rt.typeMap[rt.domainString(typeHint)]?.braceConstructor) {
+                        const args: Variable[] = [];
+                        for (const item of s.Initializers) args.push(rt.unbound(yield* interp.visit(interp, item, {})));
+                        return yield* construct(rt, typeHint, args);
+                    }
                     const sourceClass = rt.typeMap[rt.domainString(typeHint)]?.sourceClass as SourceClassInfo | undefined;
                     if (sourceClass) {
                         if (sourceClass.aggregate) return yield* sourceClass.initializeAggregate(s.Initializers);
@@ -1110,9 +1117,9 @@ export class Interpreter extends BaseInterpreter<InterpStatement> {
                         returnType: null,
                     };
                     const params: ParameterTypeListResult = yield* interp.visit(interp, lambdaDeclarator.params, param);
-                    const returnType = (lambdaDeclarator.returnType !== null) ? resolveTypeId(rt, lambdaDeclarator.returnType) : "AUTO";
+                    let returnType = (lambdaDeclarator.returnType !== null) ? resolveTypeId(rt, lambdaDeclarator.returnType) : "AUTO";
                     if (returnType === "AUTO") {
-                        rt.raiseException("Lambda expression error: Not yet implemented (unspecified or auto return type)");
+                        returnType = deduceLambdaReturn(rt, s.compoundStatement, params.argNames, params.argTypes);
                     }
                     if (params.optionalArgs.length !== 0) {
                         rt.raiseException("Lambda expression error: Not yet implemented (optional arguments)");
@@ -1633,7 +1640,18 @@ export class Interpreter extends BaseInterpreter<InterpStatement> {
                 }
                 if (s.Expression.type === "IdentifierExpression") {
                     const name = resolveIdentifier(s.Expression.Identifier);
+                    const alias = rt.typedefs[name];
+                    if (alias && alias.t.sig in variables.arithmeticProperties) {
+                        if (args.length === 0) return yield* rt.defaultValue2(alias.t, null, true);
+                        if (args.length !== 1) rt.raiseException("Scalar construction requires at most one argument");
+                        const converted = rt.cast(alias.t, rt.expectValue(args[0]));
+                        return asResult(converted) ?? (yield* converted as Gen<Variable>);
+                    }
                     if (rt.typeMap[name]?.sourceClass) return yield* construct(rt, variables.classType(name, [], null), args);
+                    if (rt.typeMap[name] && rt.typeMap[name].memberObjectListCreator.numTemplateArgs === 0) {
+                        const type = variables.classType(name, [], null);
+                        return yield* rt.invokeCall(rt.getFuncByParams(type, "o(_ctor)", args, [variables.toStringSequence(rt, type, false, false)]), [type], ...args);
+                    }
                     const object = rt.methodThis();
                     if (object && rt.typeMap[rt.domainString(object.t)].functionDB.functions[name]) {
                         const call = rt.getFuncByParams(object.t, name, [object, ...args], []);
@@ -2023,7 +2041,22 @@ export class Interpreter extends BaseInterpreter<InterpStatement> {
                 ({
                     rt
                 } = interp);
-                // TODO: fix a bug that treats single-byte escape literals beyond \x7f as Unicode code points.
+                if (s.prefix === null && s.parts) {
+                    const memory = variables.arrayMemory<ArithmeticNumVariable>({sig: "I8"}, []);
+                    const append = (byte: number) => memory.values.push(variables.arithmeticNum("I8", byte > 127 ? byte - 256 : byte, {array: memory, index: memory.values.length}));
+                    let text = "";
+                    const flush = () => {
+                        const bytes = rt.getCharArrayFromString(text).pointee.values;
+                        for (const byte of bytes.slice(0, -1)) append(rt.arithmeticNumValue2(byte));
+                        text = "";
+                    };
+                    for (const part of s.parts) {
+                        if (typeof part === "string") text += part;
+                        else {flush(); append(part.byte);}
+                    }
+                    flush(); append(0);
+                    return variables.indexPointer(memory, 0, true, null);
+                }
                 switch (s.prefix) {
                     case null:
                         return rt.getCharArrayFromString(s.value);

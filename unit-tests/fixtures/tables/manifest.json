@@ -1,0 +1,775 @@
+{
+  "origin": "Shell Blockly audit 2026-12-12, source 5f6db96",
+  "cases": [
+    {
+      "id": "example-basic",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "4\n[Ieva, Ona]\n34.00\n8.50\n6.50\n10.50\n8.50\n4\n"
+    },
+    {
+      "id": "example-extended",
+      "group": "generated",
+      "files": {
+        "data.csv": "Miestas,Preke,Kiekis\nVilnius,Knyga,4\nKaunas,Knyga,2\nVilnius,Knyga,3\nKaunas,Piestukas,\nVilnius,Piestukas,5\nKaunas,Knyga,1\n,Piestukas,8\n"
+      },
+      "expected": "5\n[Kaunas, Vilnius, Vilnius]\n[Knyga, Knyga, Piestukas]\n3.00\n7.00\n5.00\n[3, 3, 1]\n[3, 2, 1]\n"
+    },
+    {
+      "id": "read-count",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "4\n"
+    },
+    {
+      "id": "show-table",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "Name\tAge\tScore\tActive\nOna\t18\t8.5\tTrue\nJonas\t16\t6.5\tFalse\nĄžuolas\t19\t8.5\tTrue\nIeva\t20\t10.5\tTrue\n"
+    },
+    {
+      "id": "select-columns",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "Name\tAge\nOna\t18\nJonas\t16\nĄžuolas\t19\nIeva\t20\n"
+    },
+    {
+      "id": "select-no-columns",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "4\n"
+    },
+    {
+      "id": "column-to-list",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "[18, 16, 19, 20]\n"
+    },
+    {
+      "id": "filter-EQ",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "Name\tAge\tScore\tActive\nOna\t18\t8.5\tTrue\n"
+    },
+    {
+      "id": "filter-NE",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "Name\tAge\tScore\tActive\nJonas\t16\t6.5\tFalse\nĄžuolas\t19\t8.5\tTrue\nIeva\t20\t10.5\tTrue\n"
+    },
+    {
+      "id": "filter-GT",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "Name\tAge\tScore\tActive\nĄžuolas\t19\t8.5\tTrue\nIeva\t20\t10.5\tTrue\n"
+    },
+    {
+      "id": "filter-GE",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "Name\tAge\tScore\tActive\nOna\t18\t8.5\tTrue\nĄžuolas\t19\t8.5\tTrue\nIeva\t20\t10.5\tTrue\n"
+    },
+    {
+      "id": "filter-LT",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "Name\tAge\tScore\tActive\nJonas\t16\t6.5\tFalse\n"
+    },
+    {
+      "id": "filter-LE",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "Name\tAge\tScore\tActive\nOna\t18\t8.5\tTrue\nJonas\t16\t6.5\tFalse\n"
+    },
+    {
+      "id": "head-0",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "Name\tAge\tScore\tActive\n"
+    },
+    {
+      "id": "head-2",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "Name\tAge\tScore\tActive\nOna\t18\t8.5\tTrue\nJonas\t16\t6.5\tFalse\n"
+    },
+    {
+      "id": "head-100",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "Name\tAge\tScore\tActive\nOna\t18\t8.5\tTrue\nJonas\t16\t6.5\tFalse\nĄžuolas\t19\t8.5\tTrue\nIeva\t20\t10.5\tTrue\n"
+    },
+    {
+      "id": "sort-one-key",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "Name\tAge\tScore\tActive\nIeva\t20\t10.5\tTrue\nOna\t18\t8.5\tTrue\nĄžuolas\t19\t8.5\tTrue\nJonas\t16\t6.5\tFalse\n"
+    },
+    {
+      "id": "sort-multiple-keys",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "Name\tAge\tScore\tActive\nIeva\t20\t10.5\tTrue\nOna\t18\t8.5\tTrue\nĄžuolas\t19\t8.5\tTrue\nJonas\t16\t6.5\tFalse\n"
+    },
+    {
+      "id": "aggregate-sum",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "34\n"
+    },
+    {
+      "id": "aggregate-empty-sum",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "nan\n"
+    },
+    {
+      "id": "aggregate-mean",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "8.5\n"
+    },
+    {
+      "id": "aggregate-empty-mean",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "nan\n"
+    },
+    {
+      "id": "aggregate-min",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "6.5\n"
+    },
+    {
+      "id": "aggregate-empty-min",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "nan\n"
+    },
+    {
+      "id": "aggregate-max",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "10.5\n"
+    },
+    {
+      "id": "aggregate-empty-max",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "nan\n"
+    },
+    {
+      "id": "aggregate-median",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "8.5\n"
+    },
+    {
+      "id": "aggregate-empty-median",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "nan\n"
+    },
+    {
+      "id": "aggregate-count",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "4\n"
+    },
+    {
+      "id": "aggregate-empty-count",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "0\n"
+    },
+    {
+      "id": "group-sum",
+      "group": "generated",
+      "files": {
+        "data.csv": "City,Kind,Value\nB,x,4\nA,x,9\nB,y,6\nB,x,2\nA,x,1\nB,y,10\n"
+      },
+      "expected": "City\tKind\tResult\nB\tx\t6\nA\tx\t10\nB\ty\t16\n"
+    },
+    {
+      "id": "group-mean",
+      "group": "generated",
+      "files": {
+        "data.csv": "City,Kind,Value\nB,x,4\nA,x,9\nB,y,6\nB,x,2\nA,x,1\nB,y,10\n"
+      },
+      "expected": "City\tKind\tResult\nB\tx\t3\nA\tx\t5\nB\ty\t8\n"
+    },
+    {
+      "id": "group-min",
+      "group": "generated",
+      "files": {
+        "data.csv": "City,Kind,Value\nB,x,4\nA,x,9\nB,y,6\nB,x,2\nA,x,1\nB,y,10\n"
+      },
+      "expected": "City\tKind\tResult\nB\tx\t2\nA\tx\t1\nB\ty\t6\n"
+    },
+    {
+      "id": "group-max",
+      "group": "generated",
+      "files": {
+        "data.csv": "City,Kind,Value\nB,x,4\nA,x,9\nB,y,6\nB,x,2\nA,x,1\nB,y,10\n"
+      },
+      "expected": "City\tKind\tResult\nB\tx\t4\nA\tx\t9\nB\ty\t10\n"
+    },
+    {
+      "id": "group-median",
+      "group": "generated",
+      "files": {
+        "data.csv": "City,Kind,Value\nB,x,4\nA,x,9\nB,y,6\nB,x,2\nA,x,1\nB,y,10\n"
+      },
+      "expected": "City\tKind\tResult\nB\tx\t3\nA\tx\t5\nB\ty\t8\n"
+    },
+    {
+      "id": "group-count",
+      "group": "generated",
+      "files": {
+        "data.csv": "City,Kind,Value\nB,x,4\nA,x,9\nB,y,6\nB,x,2\nA,x,1\nB,y,10\n"
+      },
+      "expected": "City\tKind\tResult\nB\tx\t2\nA\tx\t2\nB\ty\t2\n"
+    },
+    {
+      "id": "group-row-count",
+      "group": "generated",
+      "files": {
+        "data.csv": "City,Kind,Value\nB,x,4\nA,x,9\nB,y,6\nB,x,2\nA,x,1\nB,y,10\n"
+      },
+      "expected": "City\tResult\nB\t4\nA\t2\n"
+    },
+    {
+      "id": "group-empty",
+      "group": "generated",
+      "files": {
+        "data.csv": "City,Kind,Value\n"
+      },
+      "expected": "City\tResult\n"
+    },
+    {
+      "id": "group-text-sum",
+      "group": "generated",
+      "files": {
+        "data.csv": "Key,Text,Flag\n2,b,True\n1,c,False\n2,a,False\n"
+      },
+      "expected": "Key\tResult\n2\tba\n1\tc\n"
+    },
+    {
+      "id": "group-text-min",
+      "group": "generated",
+      "files": {
+        "data.csv": "Key,Text,Flag\n2,b,True\n1,c,False\n2,a,False\n"
+      },
+      "expected": "Key\tResult\n2\ta\n1\tc\n"
+    },
+    {
+      "id": "group-text-max",
+      "group": "generated",
+      "files": {
+        "data.csv": "Key,Text,Flag\n2,b,True\n1,c,False\n2,a,False\n"
+      },
+      "expected": "Key\tResult\n2\tb\n1\tc\n"
+    },
+    {
+      "id": "group-text-count",
+      "group": "generated",
+      "files": {
+        "data.csv": "Key,Text,Flag\n2,b,True\n1,c,False\n2,a,False\n"
+      },
+      "expected": "Key\tResult\n2\t2\n1\t1\n"
+    },
+    {
+      "id": "group-bool-sum",
+      "group": "generated",
+      "files": {
+        "data.csv": "Key,Text,Flag\n2,b,True\n1,c,False\n2,a,False\n"
+      },
+      "expected": "Key\tResult\n2\t1\n1\t0\n"
+    },
+    {
+      "id": "group-bool-mean",
+      "group": "generated",
+      "files": {
+        "data.csv": "Key,Text,Flag\n2,b,True\n1,c,False\n2,a,False\n"
+      },
+      "expected": "Key\tResult\n2\t0.5\n1\t0\n"
+    },
+    {
+      "id": "group-bool-min",
+      "group": "generated",
+      "files": {
+        "data.csv": "Key,Text,Flag\n2,b,True\n1,c,False\n2,a,False\n"
+      },
+      "expected": "Key\tResult\n2\tFalse\n1\tFalse\n"
+    },
+    {
+      "id": "group-bool-max",
+      "group": "generated",
+      "files": {
+        "data.csv": "Key,Text,Flag\n2,b,True\n1,c,False\n2,a,False\n"
+      },
+      "expected": "Key\tResult\n2\tTrue\n1\tFalse\n"
+    },
+    {
+      "id": "group-bool-median",
+      "group": "generated",
+      "files": {
+        "data.csv": "Key,Text,Flag\n2,b,True\n1,c,False\n2,a,False\n"
+      },
+      "expected": "Key\tResult\n2\t0.5\n1\t0\n"
+    },
+    {
+      "id": "group-bool-count",
+      "group": "generated",
+      "files": {
+        "data.csv": "Key,Text,Flag\n2,b,True\n1,c,False\n2,a,False\n"
+      },
+      "expected": "Key\tResult\n2\t2\n1\t1\n"
+    },
+    {
+      "id": "dropna-no-nullable",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "Name\tAge\tScore\tActive\nOna\t18\t8.5\tTrue\nJonas\t16\t6.5\tFalse\nĄžuolas\t19\t8.5\tTrue\nIeva\t20\t10.5\tTrue\n"
+    },
+    {
+      "id": "nullable-int",
+      "group": "generated",
+      "files": {
+        "data.csv": "Value\n1\nNA\n2\n"
+      },
+      "expected": "Value\n1\nnan\n2\n"
+    },
+    {
+      "id": "nullable-double",
+      "group": "generated",
+      "files": {
+        "data.csv": "Value\n1\nNA\n2\n"
+      },
+      "expected": "Value\n1\nnan\n2\n"
+    },
+    {
+      "id": "nullable-string",
+      "group": "generated",
+      "files": {
+        "data.csv": "Value\n1\nNA\n2\n"
+      },
+      "expected": "Value\n1\nnan\n2\n"
+    },
+    {
+      "id": "nullable-bool",
+      "group": "generated",
+      "files": {
+        "data.csv": "Value\nTrue\nNA\nFalse\n"
+      },
+      "expected": "Value\nTrue\nnan\nFalse\n"
+    },
+    {
+      "id": "nullable-dropna",
+      "group": "generated",
+      "files": {
+        "data.csv": "Miestas,Preke,Kiekis\nVilnius,Knyga,4\nKaunas,Knyga,2\nVilnius,Knyga,3\nKaunas,Piestukas,\nVilnius,Piestukas,5\nKaunas,Knyga,1\n,Piestukas,8\n"
+      },
+      "expected": "Miestas\tPreke\tKiekis\nVilnius\tKnyga\t4\nKaunas\tKnyga\t2\nVilnius\tKnyga\t3\nVilnius\tPiestukas\t5\nKaunas\tKnyga\t1\n"
+    },
+    {
+      "id": "nullable-filter",
+      "group": "generated",
+      "files": {
+        "data.csv": "Miestas,Preke,Kiekis\nVilnius,Knyga,4\nKaunas,Knyga,2\nVilnius,Knyga,3\nKaunas,Piestukas,\nVilnius,Piestukas,5\nKaunas,Knyga,1\n,Piestukas,8\n"
+      },
+      "expected": "Miestas\tPreke\tKiekis\nKaunas\tKnyga\t2\nVilnius\tKnyga\t3\nKaunas\tPiestukas\tnan\nVilnius\tPiestukas\t5\nKaunas\tKnyga\t1\nnan\tPiestukas\t8\n"
+    },
+    {
+      "id": "nullable-sort",
+      "group": "generated",
+      "files": {
+        "data.csv": "Miestas,Preke,Kiekis\nVilnius,Knyga,4\nKaunas,Knyga,2\nVilnius,Knyga,3\nKaunas,Piestukas,\nVilnius,Piestukas,5\nKaunas,Knyga,1\n,Piestukas,8\n"
+      },
+      "expected": "Miestas\tPreke\tKiekis\nVilnius\tKnyga\t3\nVilnius\tKnyga\t4\nVilnius\tPiestukas\t5\nKaunas\tKnyga\t1\nKaunas\tKnyga\t2\nKaunas\tPiestukas\tnan\nnan\tPiestukas\t8\n"
+    },
+    {
+      "id": "nullable-numeric-list",
+      "group": "generated",
+      "files": {
+        "data.csv": "Miestas,Preke,Kiekis\nVilnius,Knyga,4\nKaunas,Knyga,2\nVilnius,Knyga,3\nKaunas,Piestukas,\nVilnius,Piestukas,5\nKaunas,Knyga,1\n,Piestukas,8\n"
+      },
+      "expected": "[4.0, 2.0, 3.0, nan, 5.0, 1.0, 8.0]\n"
+    },
+    {
+      "id": "nullable-count-vs-size",
+      "group": "generated",
+      "files": {
+        "data.csv": "Miestas,Preke,Kiekis\nVilnius,Knyga,4\nKaunas,Knyga,2\nVilnius,Knyga,3\nKaunas,Piestukas,\nVilnius,Piestukas,5\nKaunas,Knyga,1\n,Piestukas,8\n"
+      },
+      "expected": "Miestas\tResult\nVilnius\t3\nKaunas\t2\nnan\t1\nMiestas\tResult\nVilnius\t3\nKaunas\t3\nnan\t1\n"
+    },
+    {
+      "id": "csv-simple-crlf",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\r\nOna,18,8.5,True\r\nJonas,16,6.5,False\r\nĄžuolas,19,8.5,True\r\nIeva,20,10.5,True"
+      },
+      "expected": "Name\tAge\tScore\tActive\nOna\t18\t8.5\tTrue\nJonas\t16\t6.5\tFalse\nĄžuolas\t19\t8.5\tTrue\nIeva\t20\t10.5\tTrue\n"
+    },
+    {
+      "id": "csv-simple-one-column",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name\r\nĄžuolas\r\nOna"
+      },
+      "expected": "Name\nĄžuolas\nOna\n"
+    },
+    {
+      "id": "csv-simple-decimal",
+      "group": "generated",
+      "files": {
+        "data.csv": "Value\n12,5\n2,5\n"
+      },
+      "expected": "Value\n12.5\n2.5\n"
+    },
+    {
+      "id": "csv-simple-thousands",
+      "group": "generated",
+      "files": {
+        "data.csv": "Value\n1,234.5\n2.5\n"
+      },
+      "expected": "Value\n1234.5\n2.5\n"
+    },
+    {
+      "id": "csv-full-basic",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "Name\tAge\tScore\tActive\nOna\t18\t8.5\tTrue\nJonas\t16\t6.5\tFalse\nĄžuolas\t19\t8.5\tTrue\nIeva\t20\t10.5\tTrue\n"
+    },
+    {
+      "id": "csv-full-reordered-quoted-bom",
+      "group": "generated",
+      "files": {
+        "data.csv": "﻿\"Score\";Name;Active;Age\r\n\"1.234,5\";\"Ąžuolas; \"\"A\"\"\";TRUE;18\r\n\"2,5\";\"Dvi\r\neilutės\";FALSE;19\r\n"
+      },
+      "expected": "Name\tAge\tScore\tActive\nĄžuolas; \"A\"\t18\t1234.5\tTrue\nDvi\neilutės\t19\t2.5\tFalse\n"
+    },
+    {
+      "id": "read-long",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "Name\tAge\tScore\tActive\nOna\t18\t8.5\tTrue\nJonas\t16\t6.5\tFalse\nĄžuolas\t19\t8.5\tTrue\nIeva\t20\t10.5\tTrue\n"
+    },
+    {
+      "id": "read-long-long",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "Name\tAge\tScore\tActive\nOna\t18\t8.5\tTrue\nJonas\t16\t6.5\tFalse\nĄžuolas\t19\t8.5\tTrue\nIeva\t20\t10.5\tTrue\n"
+    },
+    {
+      "id": "function-table-parameter-return",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "Name\tAge\tScore\tActive\nOna\t18\t8.5\tTrue\nĄžuolas\t19\t8.5\tTrue\nIeva\t20\t10.5\tTrue\n"
+    },
+    {
+      "id": "list-copy-isolation",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "[99, 16, 19, 20]\n[18, 16, 19, 20]\nName\tAge\tScore\tActive\nOna\t18\t8.5\tTrue\nJonas\t16\t6.5\tFalse\nĄžuolas\t19\t8.5\tTrue\nIeva\t20\t10.5\tTrue\n"
+    },
+    {
+      "id": "nan-call",
+      "group": "operation",
+      "files": {},
+      "expected": "1"
+    },
+    {
+      "id": "optional-default-value",
+      "group": "operation",
+      "files": {},
+      "expected": "0 3"
+    },
+    {
+      "id": "optional-equality",
+      "group": "operation",
+      "files": {},
+      "expected": "1 0"
+    },
+    {
+      "id": "lambda-inferred",
+      "group": "operation",
+      "files": {},
+      "expected": "1"
+    },
+    {
+      "id": "lambda-explicit-control",
+      "group": "operation",
+      "files": {},
+      "expected": "1"
+    },
+    {
+      "id": "vector-at",
+      "group": "operation",
+      "files": {},
+      "expected": "3"
+    },
+    {
+      "id": "string-clear",
+      "group": "operation",
+      "files": {},
+      "expected": "0"
+    },
+    {
+      "id": "string-remove-erase",
+      "group": "operation",
+      "files": {},
+      "expected": "1234"
+    },
+    {
+      "id": "algorithm-replace",
+      "group": "operation",
+      "files": {},
+      "expected": "12.5"
+    },
+    {
+      "id": "istream-char-input",
+      "group": "operation",
+      "files": {
+        "data.csv": "ab"
+      },
+      "expected": "98"
+    },
+    {
+      "id": "istream-type",
+      "group": "operation",
+      "files": {},
+      "expected": "1"
+    },
+    {
+      "id": "stol-stoll",
+      "group": "operation",
+      "files": {},
+      "expected": "123 123"
+    },
+    {
+      "id": "string-hex-byte-escape",
+      "group": "operation",
+      "files": {},
+      "expected": "3 1"
+    },
+    {
+      "id": "binary-ifstream",
+      "group": "operation",
+      "files": {
+        "data.csv": "ab"
+      },
+      "expected": "ab"
+    },
+    {
+      "id": "extra-double-list-output",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "[8.5, 6.5, 8.5, 10.5]\n"
+    },
+    {
+      "id": "extra-double-list-iteration",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "8.50\n6.50\n8.50\n10.50\n"
+    },
+    {
+      "id": "extra-single-row-aggregate-min",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "8.5\n"
+    },
+    {
+      "id": "extra-single-row-aggregate-max",
+      "group": "generated",
+      "files": {
+        "data.csv": "Name,Age,Score,Active\nOna,18,8.5,True\nJonas,16,6.5,False\nĄžuolas,19,8.5,True\nIeva,20,10.5,True\n"
+      },
+      "expected": "8.5\n"
+    },
+    {
+      "id": "extra-string-empty-temporary",
+      "group": "operation",
+      "files": {},
+      "expected": "0"
+    },
+    {
+      "id": "extra-accumulate-string",
+      "group": "operation",
+      "files": {},
+      "expected": "abc"
+    },
+    {
+      "id": "extra-accumulate-int-double",
+      "group": "operation",
+      "files": {},
+      "expected": "5"
+    },
+    {
+      "id": "extra-min-singleton-int",
+      "group": "operation",
+      "files": {},
+      "expected": "2"
+    },
+    {
+      "id": "extra-max-singleton-int",
+      "group": "operation",
+      "files": {},
+      "expected": "2"
+    },
+    {
+      "id": "extra-min-singleton-double",
+      "group": "operation",
+      "files": {},
+      "expected": "2.5"
+    },
+    {
+      "id": "extra-max-singleton-double",
+      "group": "operation",
+      "files": {},
+      "expected": "2.5"
+    },
+    {
+      "id": "extra-min-singleton-string",
+      "group": "operation",
+      "files": {},
+      "expected": "b"
+    },
+    {
+      "id": "extra-max-singleton-string",
+      "group": "operation",
+      "files": {},
+      "expected": "b"
+    },
+    {
+      "id": "extra-min-singleton-bool",
+      "group": "operation",
+      "files": {},
+      "expected": "1"
+    },
+    {
+      "id": "extra-max-singleton-bool",
+      "group": "operation",
+      "files": {},
+      "expected": "1"
+    },
+    {
+      "id": "extra-file-as-istream",
+      "group": "operation",
+      "files": {
+        "data.csv": "ab"
+      },
+      "expected": "98"
+    },
+    {
+      "id": "extra-ifstream-get-peek",
+      "group": "operation",
+      "files": {
+        "data.csv": "ab"
+      },
+      "expected": "a 98"
+    },
+    {
+      "id": "extra-hex-byte-length",
+      "group": "operation",
+      "files": {},
+      "expected": "3"
+    },
+    {
+      "id": "extra-string-first-of",
+      "group": "operation",
+      "files": {},
+      "expected": "1"
+    },
+    {
+      "id": "extra-floating-classification",
+      "group": "operation",
+      "files": {},
+      "expected": "1 0"
+    },
+    {
+      "id": "extra-chars-header",
+      "group": "operation",
+      "files": {},
+      "expected": ""
+    }
+  ]
+}

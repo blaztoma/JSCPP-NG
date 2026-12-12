@@ -33,6 +33,8 @@
     "unit-test": "mocha --require ts-node/register unit-tests/test.ts --bail",
     "fstream-test": "node --test unit-tests/ifstream-eof.test.cjs",
     "class-test": "node --test unit-tests/class-support.test.cjs",
+    "tables-test": "node --test unit-tests/tables-support.test.cjs unit-tests/tables-edges.test.cjs",
+    "tables-native-check": "node util/compareTablesSupport.cjs",
     "class-native-check": "node util/compareClassSupport.cjs",
     "runtime-test": "node --test unit-tests/*.test.cjs",
     "integration-test": "mocha --require ts-node/register integration-tests/test.ts --bail",

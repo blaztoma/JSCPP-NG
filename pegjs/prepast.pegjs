@@ -425,18 +425,8 @@ Escape
     ;
 
 SimpleEscape = a:"\\" b:[\'\"?\\abfnrtv] {return eval('"' + a + b +'"');};
-OctalEscape  = a:"\\" b:[0-7] c:[0-7]? d:[0-7]? {
-  var ret = "\"";
-  ret += a;
-  ret += b;
-  if (c)
-    ret += c;
-  if (d)
-    ret += d;
-  ret += "\"";
-  return eval(ret);
-};
-HexEscape    = a:"\\x" b:HexDigit+ {return eval('"'+a+b.join('')+'"');};
+OctalEscape = "\\" a:[0-7] b:[0-7]? c:[0-7]? {return String.fromCharCode(parseInt(a + (b || '') + (c || ''), 8));};
+HexEscape = "\\x" a:HexDigit+ {return String.fromCharCode(parseInt(a.join(''), 16));};
 
 //-------------------------------------------------------------------------
 //  A.1.6  String Literals

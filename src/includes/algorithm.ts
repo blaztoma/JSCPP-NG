@@ -8,29 +8,7 @@ export = {
     load(rt: CRuntime) {
         rt.include("utility");
 
-        function yieldBlocking(x: ResultOrGen<MaybeUnboundVariable | "VOID">): InitArithmeticNumVariable {
-            if (asResult(x)) {
-                if (x === "VOID") {
-                    rt.raiseException("sort: expected arithmetic result, got VOID");
-                }
-                return variables.asInitArithmeticNum(rt.unbound(x as MaybeUnboundVariable)) ?? rt.raiseException("sort: expected arithmetic result");
-            } else {
-                const call = x as Gen<MaybeUnboundVariable | "VOID">;
-                for (let i: number = 0; i < 100_000; i++) {
-                    const _retv = call.next();
-                    if (_retv.done === true) {
-                        if (_retv.value === "VOID") {
-                            rt.raiseException("sort: expected arithmetic result, got VOID");
-                        }
-                        return variables.asInitArithmeticNum(rt.unbound(_retv.value)) ?? rt.raiseException("sort: expected arithmetic result");
-                    }
-                }
-            }
-            rt.raiseException("<internal>: failed to invoke a given function (runtime limit exceeded)");
-        }
-
-
-        function sort_inner(rt: CRuntime, _l: PointerVariable<PointeeVariable>, _r: PointerVariable<PointeeVariable>, _cmp: PointerVariable<Function> | ClassVariable | null = null): "VOID" {
+        function* sort_inner(rt: CRuntime, _l: PointerVariable<PointeeVariable>, _r: PointerVariable<PointeeVariable>, _cmp: PointerVariable<Function> | ClassVariable | null = null): Gen<"VOID"> {
             if (_l.t.pointee.sig === "FUNCTION" || _r.t.pointee.sig === "FUNCTION") {
                 rt.raiseException("sort: invalid argument")
             }
@@ -39,8 +17,8 @@ export = {
             if (l.pointee !== r.pointee) {
                 rt.raiseException("sort: expected parameters 'first' and 'last' to point to a same memory region");
             }
-            // alt. variant: variables.arrayMember(...)
-            const region = l.pointee.values.slice(l.index, r.index - l.index);
+            if (l.index < 0 || r.index < l.index || r.index > l.pointee.values.length) rt.raiseException("sort: invalid range");
+            const region = l.pointee.values.slice(l.index, r.index);
             if (region.length === 0) {
                 return "VOID";
             }
@@ -52,20 +30,26 @@ export = {
             const cmpObj = _cmp !== null ? variables.asClass(_cmp) : null;
             const cmpFun = (_cmp !== null) ? (variables.asTrueDirectPointer(_cmp) as TrueDirectPointerVariable<Function> ?? null) : null;
             const ltFun = (cmpFun === null) ? (cmpObj ? rt.getOpByParams("{global}", "o(_call)", [cmpObj, clref_t, clref_t], []) : rt.getFuncByParams("{global}", "o(_<_)", [clref_t, clref_t], [])) : null;
-            function sortCmp(li: number, ri: number): number {
-                // JavaScript specifically wants a symmetrical comparator, so we compare both sides
-                // these return 0.0 or 1.0
-                const lhs = region[li];
-                const rhs = region[ri];
-                const params_ab = (cmpObj !== null) ? [cmpObj, lhs, rhs] : [lhs, rhs];
-                const params_ba = (cmpObj !== null) ? [cmpObj, rhs, lhs] : [rhs, lhs];
-                const a_lt_b = yieldBlocking(cmpFun !== null ? rt.invokeCallFromVariable(cmpFun.pointee, lhs, rhs) : rt.invokeCall(ltFun as FunctionCallInstance, [], ...params_ab)).value;
-                const b_lt_a = yieldBlocking(cmpFun !== null ? rt.invokeCallFromVariable(cmpFun.pointee, rhs, lhs) : rt.invokeCall(ltFun as FunctionCallInstance, [], ...params_ba)).value;
-                // return -2.0, 0.0, or 2.0
-                return b_lt_a - a_lt_b;
-
+            function* less(li: number, ri: number): Gen<boolean> {
+                const lhs = region[li], rhs = region[ri];
+                const params = cmpObj ? [cmpObj, lhs, rhs] : [lhs, rhs];
+                const result = yield* (cmpFun ? rt.invokeCallFromVariable(cmpFun.pointee, lhs, rhs) : rt.invokeCall(ltFun as FunctionCallInstance, [], ...params));
+                if (result === "VOID") rt.raiseException("sort: comparator returned void");
+                yield; // Keep built-in comparisons responsive to the execution budget too.
+                return rt.arithmeticNumValue2(rt.unbound(result) as InitArithmeticNumVariable) !== 0;
             }
-            indexRegion.sort(sortCmp);
+            // Stable bottom-up merge sort; callbacks may suspend for input or cancellation.
+            for (let width = 1; width < region.length; width *= 2) {
+                const next: number[] = [];
+                for (let begin = 0; begin < region.length; begin += 2 * width) {
+                    const middle = Math.min(begin + width, region.length), end = Math.min(begin + 2 * width, region.length);
+                    let a = begin, b = middle;
+                    while (a < middle && b < end) next.push((yield* less(indexRegion[b], indexRegion[a])) ? indexRegion[b++] : indexRegion[a++]);
+                    while (a < middle) next.push(indexRegion[a++]);
+                    while (b < end) next.push(indexRegion[b++]);
+                }
+                indexRegion = next;
+            }
             indexRegion.forEach((ri, ci) => {
                 const lvHolder = l.pointee.values[l.index + ci].lvHolder as LValueIndexHolder<Variable>;
                 (lvHolder as any).index = l.index + ci;
@@ -77,12 +61,15 @@ export = {
             return "VOID";
         }
         function* extreme_element(rt: CRuntime, _first: PointerVariable<PointeeVariable>, _last: PointerVariable<PointeeVariable>, fnname: string, op: OpSignature): Gen<TrueIndexPointerVariable<Variable>> {
-            const first = variables.asTrueIndexPointer(_first) ?? rt.raiseException(fnname + "(): Expected 'first' to point to an element");
+            const sourceFirst = variables.asTrueIndexPointer(_first) ?? rt.raiseException(fnname + "(): Expected 'first' to point to an element");
             const last = variables.asTrueIndexPointer(_last) ?? rt.raiseException(fnname + "(): Expected 'last' to point to an element");
+            const first = variables.indexPointer(sourceFirst.pointee, sourceFirst.index, false, null);
             if (first.pointee !== last.pointee) {
                 rt.raiseException(fnname + "(): Expected 'first' and 'last' to point to an element of the same memory region");
             }
-            const mini = variables.indexPointer(first.pointee, first.index++, false, null);
+            if (first.index < 0 || last.index < first.index || last.index > first.pointee.values.length) rt.raiseException(fnname + "(): invalid range");
+            const mini = variables.indexPointer(first.pointee, first.index, false, null);
+            if (first.index === last.index || ++first.index === last.index) return mini;
             const cmpInst = rt.getOpByParams("{global}", op, [rt.unbound(variables.deref(first) as MaybeUnboundVariable), rt.unbound(variables.deref(mini) as MaybeUnboundVariable)], []);
             for (; first.index < last.index; first.index++) {
                 const cmpYield = rt.invokeCall(cmpInst, [], rt.unbound(variables.deref(first) as MaybeUnboundVariable), rt.unbound(variables.deref(mini) as MaybeUnboundVariable)) as ResultOrGen<ArithmeticVariable>;
@@ -318,6 +305,18 @@ export = {
         // JavaScript Array.sort() is always stable
         //rt.regFunc(sort_inner, "global", "stable_sort", ["?"], rt.voidTypeLiteral);
         common.regGlobalFuncs(rt, [
+            {op: "replace", type: "!ParamObject FUNCTION VOID ( PTR ?0 PTR ?0 CLREF ?0 CLREF ?0 )",
+                *default(rt: CRuntime, _types, ...args: Variable[]): Gen<"VOID"> {
+                    const first = variables.asTrueIndexPointer(args[0]) ?? rt.raiseException("replace: invalid iterator");
+                    const last = variables.asTrueIndexPointer(args[1]) ?? rt.raiseException("replace: invalid iterator");
+                    if (first.pointee !== last.pointee || first.index < 0 || last.index < first.index || last.index > first.pointee.values.length) rt.raiseException("replace: invalid range");
+                    for (let i = first.index; i < last.index; i++) {
+                        const value = rt.unbound(variables.arrayMember(first.pointee, i) as MaybeUnboundVariable);
+                        const equal = yield* rt.invokeCall(rt.getOpByParams("{global}", "o(_==_)", [value, args[2]], []), [], value, args[2]);
+                        if (rt.arithmeticNumValue2(equal as InitArithmeticNumVariable)) yield* rt.invokeCall(rt.getOpByParams("{global}", "o(_=_)", [value, args[3]], []), [], value, args[3]);
+                    }
+                    return "VOID";
+                }},
             {
                 op: "transform",
                 type: "!ParamObject !ParamObject !Parametric !Parametric FUNCTION ?1 ( ?0 ?0 ?1 PTR FUNCTION ?2 ( ?3 ) )",
@@ -349,27 +348,27 @@ export = {
             {
                 op: "sort",
                 type: "!ParamObject FUNCTION VOID ( PTR ?0 PTR ?0 )",
-                default(rt: CRuntime, _templateTypes, ...args: Variable[]): "VOID" { const [lhs, rhs] = args as [PointerVariable<PointeeVariable>, PointerVariable<PointeeVariable>]; return sort_inner(rt, lhs, rhs); }
+                *default(rt: CRuntime, _templateTypes, ...args: Variable[]): Gen<"VOID"> { const [lhs, rhs] = args as [PointerVariable<PointeeVariable>, PointerVariable<PointeeVariable>]; return yield* sort_inner(rt, lhs, rhs); }
             },
             {
                 op: "sort",
                 type: "!ParamObject FUNCTION VOID ( PTR ?0 PTR ?0 PTR FUNCTION BOOL ( CLREF ?0 CLREF ?0 ) )",
-                default(rt: CRuntime, _templateTypes, ...args: Variable[]): "VOID" { const [lhs, rhs, cmp] = args as [PointerVariable<PointeeVariable>, PointerVariable<PointeeVariable>, PointerVariable<Function>]; return sort_inner(rt, lhs, rhs, cmp); }
+                *default(rt: CRuntime, _templateTypes, ...args: Variable[]): Gen<"VOID"> { const [lhs, rhs, cmp] = args as [PointerVariable<PointeeVariable>, PointerVariable<PointeeVariable>, PointerVariable<Function>]; return yield* sort_inner(rt, lhs, rhs, cmp); }
             },
             {
                 op: "sort",
                 type: "!ParamObject FUNCTION VOID ( PTR ?0 PTR ?0 CLREF Class )",
-                default(rt: CRuntime, _templateTypes, ...args: Variable[]): "VOID" { const [lhs, rhs, cmp] = args as [PointerVariable<PointeeVariable>, PointerVariable<PointeeVariable>, ClassVariable]; return sort_inner(rt, lhs, rhs, cmp); }
+                *default(rt: CRuntime, _templateTypes, ...args: Variable[]): Gen<"VOID"> { const [lhs, rhs, cmp] = args as [PointerVariable<PointeeVariable>, PointerVariable<PointeeVariable>, ClassVariable]; return yield* sort_inner(rt, lhs, rhs, cmp); }
             },
             {
                 op: "stable_sort",
                 type: "!ParamObject FUNCTION VOID ( PTR ?0 PTR ?0 )",
-                default(rt: CRuntime, _templateTypes, ...args: Variable[]): "VOID" { const [lhs, rhs] = args as [PointerVariable<PointeeVariable>, PointerVariable<PointeeVariable>]; return sort_inner(rt, lhs, rhs); }
+                *default(rt: CRuntime, _templateTypes, ...args: Variable[]): Gen<"VOID"> { const [lhs, rhs] = args as [PointerVariable<PointeeVariable>, PointerVariable<PointeeVariable>]; return yield* sort_inner(rt, lhs, rhs); }
             },
             {
                 op: "stable_sort",
                 type: "!ParamObject FUNCTION VOID ( PTR ?0 PTR ?0 PTR FUNCTION BOOL ( CLREF ?0 CLREF ?0 ) )",
-                default(rt: CRuntime, _templateTypes, ...args: Variable[]): "VOID" { const [lhs, rhs, cmp] = args as [PointerVariable<PointeeVariable>, PointerVariable<PointeeVariable>, ClassVariable]; return sort_inner(rt, lhs, rhs, cmp); }
+                *default(rt: CRuntime, _templateTypes, ...args: Variable[]): Gen<"VOID"> { const [lhs, rhs, cmp] = args as [PointerVariable<PointeeVariable>, PointerVariable<PointeeVariable>, ClassVariable]; return yield* sort_inner(rt, lhs, rhs, cmp); }
             },
             {
                 op: "reverse",
@@ -381,7 +380,7 @@ export = {
                     if (l.pointee !== r.pointee) {
                         rt.raiseException("sort: expected parameters 'first' and 'last' to point to a same memory region");
                     }
-                    const region = l.pointee.values.slice(l.index, r.index - l.index);
+                    const region = l.pointee.values.slice(l.index, r.index);
                     if (region.length === 0) {
                         return "VOID";
                     }

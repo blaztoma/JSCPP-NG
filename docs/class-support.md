@@ -90,3 +90,8 @@ Webpack still reports its bundle-size performance warnings.
 
 The Shell vendor bundle has not been replaced, and browser/SCORM integration
 has not been validated as part of this interpreter change.
+
+Subsequent tables/statistics integration on 2026-12-12 retained all 38 class
+runtime cases and rechecked all 22 native class/struct/collection programs.
+The combined runtime suite now passes 218 cases; see
+[table support and final bundle validation](tables-support.md).

@@ -44,6 +44,15 @@ export = {
                 .map(([k, v], _i) => ({ type: `FUNCTION ${v.isFloat ? k : "F64"} ( ${k} ${k} )`, op: name, default: commonBinaryNum(fn, v.isFloat ? k as ArithmeticNumSig : "F64") }));
         }
         common.regGlobalFuncs(rt, [
+            {op: "nan", type: "FUNCTION F64 ( PTR I8 )", default: () => variables.arithmeticNum("F64", NaN, null)},
+            ...["isnan", "isfinite", "isinf", "signbit"].map(name => ({
+                op: name, type: "FUNCTION BOOL ( F64 )",
+                default: (_rt: CRuntime, _types: unknown, ...args: Variable[]) => {
+                    const x = rt.arithmeticNumValue2(args[0] as ArithmeticNumVariable);
+                    const result = name === "isnan" ? Number.isNaN(x) : name === "isfinite" ? Number.isFinite(x) : name === "isinf" ? Math.abs(x) === Infinity : x < 0 || Object.is(x, -0);
+                    return variables.arithmeticNum("BOOL", result ? 1 : 0, null);
+                }
+            })),
             commonUnaryOverloads("fabs", Math.abs),
             commonBinaryOverloads("fmod", (l, r) => l % r),
             commonUnaryOverloads("exp", Math.exp),

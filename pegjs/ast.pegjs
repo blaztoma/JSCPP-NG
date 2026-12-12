@@ -1097,18 +1097,8 @@ Escape
     ;
 
 SimpleEscape = a:"\\" b:['\"?\\abfnrtv] {return eval('"' + a + b +'"');};
-OctalEscape  = a:"\\" b:[0-7] c:[0-7]? d:[0-7]? {
-  var ret = "\"";
-  ret += a;
-  ret += b;
-  if (c)
-    ret += c;
-  if (d)
-    ret += d;
-  ret += "\"";
-  return eval(ret);
-};
-HexEscape    = a:"\\x" b:HexDigit+ {return eval('"'+a+b.join('')+'"');};
+OctalEscape = "\\" a:[0-7] b:[0-7]? c:[0-7]? {return String.fromCharCode(parseInt(a + (b || '') + (c || ''), 8));};
+HexEscape = "\\x" a:HexDigit+ {return String.fromCharCode(parseInt(a.join(''), 16));};
 
 
 //-------------------------------------------------------------------------
@@ -1116,20 +1106,26 @@ HexEscape    = a:"\\x" b:HexDigit+ {return eval('"'+a+b.join('')+'"');};
 //-------------------------------------------------------------------------
 
 StringLiteral = a:("L" / "u8" / "u" / "U")? b:(RawStringLiteral / EscapedStringLiteral) {
-  return addPositionInfo({type: 'StringLiteral', prefix:a, value:b});
+  return addPositionInfo({type: 'StringLiteral', prefix:a, value:typeof b === 'string' ? b : b.map(x => typeof x === 'string' ? x : String.fromCharCode(x.byte)).join(''), parts:typeof b === 'string' ? [b] : b});
 };
 
 RawStringLiteral = "R" a:(["] a:RawStringChar* ["] Spacing {return a.join('');})+ {
   return a.join('');
 };
 
-EscapedStringLiteral = a:(["] a:StringChar* ["] Spacing {return a.join('');})+ {
-  return a.join('');
+EscapedStringLiteral = a:(["] a:StringChar* ["] Spacing {return a;})+ {
+  return a.flat();
 };
 
 RawStringChar = ![\"\n] a:_ {return a;};
 
-StringChar = Escape / ![\"\n\\] a:_ {return a;};
+StringByteEscape = "\\x" a:HexDigit+ {
+  const byte = parseInt(a.join(''), 16); if (byte > 255) error("Byte escape is out of range"); return {byte};
+} / "\\" a:[0-7] b:[0-7]? c:[0-7]? {
+  const byte = parseInt(a + (b || '') + (c || ''), 8); if (byte > 255) error("Byte escape is out of range"); return {byte};
+};
+
+StringChar = StringByteEscape / Escape / ![\"\n\\] a:_ {return a;};
 
 
 //-------------------------------------------------------------------------

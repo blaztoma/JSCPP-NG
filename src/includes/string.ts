@@ -10,7 +10,7 @@ export = {
         rt.defineStruct("{global}", "string", [
             {
                 name: "_ptr",
-                variable: variables.uninitPointer(variables.arithmeticNumType("I8"), null, "SELF"),
+                variable: variables.clone(rt, rt.getCharArrayFromString(""), "SELF"),
             },
             {
                 name: "_size",
@@ -36,7 +36,13 @@ export = {
                     const [l, r] = args as [StringVariable, StringVariable];
                     const lptr = variables.asTrueIndexPointerOfElem(l.members._ptr, variables.uninitArithmeticNum("I8", null)) ?? rt.raiseException("Variable is not an initialised index pointer");
                     const rptr = variables.asTrueIndexPointerOfElem(r.members._ptr, variables.uninitArithmeticNum("I8", null)) ?? rt.raiseException("Variable is not an initialised index pointer");
-                    return variables.arithmeticNum("BOOL", fn(strncmp(rt, lptr, rptr, l.members._size.value)) ? 1 : 0, null);
+                    let cmp = 0;
+                    for (let i = 0; i < Math.min(l.members._size.value, r.members._size.value); i++) {
+                        cmp = (rt.arithmeticNumValue2(lptr.pointee.values[lptr.index + i]) & 255) - (rt.arithmeticNumValue2(rptr.pointee.values[rptr.index + i]) & 255);
+                        if (cmp !== 0) break;
+                    }
+                    if (cmp === 0) cmp = l.members._size.value - r.members._size.value;
+                    return variables.arithmeticNum("BOOL", fn(cmp) ? 1 : 0, null);
                 }
             },
             {
@@ -187,6 +193,21 @@ export = {
         }
         const thisType = (rt.simpleType(["string"]) as MaybeLeft<StringType>).t;
         const ctorHandlers: common.OpHandler[] = [
+            {op: "o(_ctor)", type: "FUNCTION CLASS string < > ( PTR I8 PTR I8 )",
+                *default(rt: CRuntime, _types, ...args: Variable[]): Gen<StringVariable> {
+                    const first = variables.asTrueIndexPointer(args[0]) ?? rt.raiseException("string: invalid iterator");
+                    const last = variables.asTrueIndexPointer(args[1]) ?? rt.raiseException("string: invalid iterator");
+                    if (first.pointee !== last.pointee || first.index < 0 || last.index < first.index || last.index > first.pointee.values.length) rt.raiseException("string: invalid range");
+                    const text = (yield* rt.defaultValue2(thisType, "SELF")) as StringVariable;
+                    const mem = variables.arrayMemory<ArithmeticNumVariable>({sig: "I8"}, []);
+                    for (let i = first.index; i < last.index; i++) mem.values.push(variables.arithmeticNum("I8", rt.arithmeticNumValue2(first.pointee.values[i] as ArithmeticNumVariable), {array: mem, index: mem.values.length}));
+                    text.members._size.value = mem.values.length;
+                    mem.values.push(variables.arithmeticNum("I8", 0, {array: mem, index: mem.values.length}));
+                    text.members._ptr = variables.indexPointer(mem, 0, false, "SELF");
+                    return text;
+                }},
+            {op: "o(_ctor)", type: "FUNCTION CLASS string < > ( )",
+                *default(rt: CRuntime): Gen<StringVariable> {return (yield* rt.defaultValue2(thisType, "SELF")) as StringVariable;}},
             {
                 op: "o(_ctor)",
                 type: "FUNCTION CLASS string < > ( PTR I8 )",
@@ -293,6 +314,37 @@ export = {
         });
 
         common.regMemberFuncs(rt, "string", [
+            {op: "clear", type: "FUNCTION VOID ( LREF CLASS string < > )",
+                default(rt: CRuntime, _types, ...args: Variable[]): "VOID" {
+                    const text = args[0] as StringVariable;
+                    text.members._size.value = 0;
+                    text.members._ptr = variables.clone(rt, rt.getCharArrayFromString(""), "SELF");
+                    return "VOID";
+                }},
+            {op: "erase", type: "FUNCTION PTR I8 ( LREF CLASS string < > PTR I8 PTR I8 )",
+                default(rt: CRuntime, _types, ...args: Variable[]): Variable {
+                    const text = args[0] as StringVariable;
+                    const ptr = variables.asTrueIndexPointer(text.members._ptr)!;
+                    const first = variables.asTrueIndexPointer(args[1]) ?? rt.raiseException("string::erase: invalid iterator");
+                    const last = variables.asTrueIndexPointer(args[2]) ?? rt.raiseException("string::erase: invalid iterator");
+                    if (ptr.pointee !== first.pointee || ptr.pointee !== last.pointee || first.index < ptr.index || last.index < first.index || last.index > ptr.index + text.members._size.value) rt.raiseException("string::erase: invalid range");
+                    const count = last.index - first.index;
+                    for (let i = first.index; i < ptr.index + text.members._size.value - count; i++) variables.arithmeticNumAssign(rt, ptr.pointee.values[i] as ArithmeticNumVariable, rt.arithmeticNumValue2(ptr.pointee.values[i + count] as ArithmeticNumVariable));
+                    text.members._size.value -= count;
+                    variables.arithmeticNumAssign(rt, ptr.pointee.values[ptr.index + text.members._size.value] as ArithmeticNumVariable, 0);
+                    return variables.indexPointer(ptr.pointee, first.index, false, null);
+                }},
+            ...["PTR I8", "CLREF CLASS string < >", "I8"].flatMap(sig => [false, true].map(withPosition => ({
+                op: "find_first_of", type: `FUNCTION I32 ( CLREF CLASS string < > ${sig}${withPosition ? " I32" : ""} )`,
+                default(rt: CRuntime, _types: unknown, ...args: Variable[]): Variable {
+                    const text = args[0] as StringVariable;
+                    const bytes = needleBytes(rt, text, text.members._size.value);
+                    const needles = needleBytes(rt, args[1]);
+                    const start = withPosition ? rt.arithmeticNumValue2(args[2] as ArithmeticNumVariable) : 0;
+                    for (let i = start; i >= 0 && i < bytes.length; i++) if (needles.includes(bytes[i])) return variables.arithmeticNum("I32", i, null);
+                    return variables.arithmeticNum("I32", -1, null);
+                }
+            }))),
             {
                 op: "empty",
                 type: "FUNCTION BOOL ( CLREF CLASS string < > )",
