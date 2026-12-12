@@ -31,6 +31,7 @@
     "build": "webpack",
     "debugger-test": "mocha --require ts-node/register unit-tests/test-debugger.ts --bail",
     "unit-test": "mocha --require ts-node/register unit-tests/test.ts --bail",
+    "fstream-test": "node --test unit-tests/ifstream-eof.test.cjs",
     "integration-test": "mocha --require ts-node/register integration-tests/test.ts --bail",
     "test": "npx concurrently 'npm:*-test'"
   },

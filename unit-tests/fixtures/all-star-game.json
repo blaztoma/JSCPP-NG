@@ -1,0 +1,32 @@
+[
+  {
+    "id": "test_1",
+    "input": "V James Harden 35.7 6.2 1.6 7.2 1.0 1\r\nR Giannis Antetokounmpo 30.0 12.9 1.1 5.6 1.0 3\r\nR Trae Young 29.2 4.6 1.1 9.0 0.1 1\r\nV Damian Lillard 29.0 4.3 1.0 7.8 0.3 2\r\nV Luka Doncic 28.8 9.5 1.0 8.7 0.2 2\r\nV Demar DeRozan 23.0 5.7 1.0 5.2 0.3 3\r\nV Nikola Jokic 19.8 10.1 1.0 6.5 0.6 5\r\nR Marcus Morris 25.2 5.5 0.8 1.4 0.4 4\r\nV Jonas Valanciunas 22.4 10.2 0.4 2.0 1.0 4\r\nR Jimmy Buttler 20.2 6.9 1.8 6.4 0.6 2\r\nR Nikola Vucevic 18.6 11.0 0.9 3.5 0.8 5\r\nV LeBron James 25.3 7.7 1.3 10.7 0.5 3\r\nV Devin Booker 27.1 4.1 0.8 6.4 0.3 1\r\nR Fred VanVleet 18.3 3.7 2.0 6.7 0.4 3\r\nR Domantas Sabonis 18.0 12.8 0.8 4.6 0.6 4",
+    "output": "Demar DeRozan\r\nJonas Valanciunas\r\nNikola Jokic\r\nDevin Booker\r\nDamian Lillard\r\nLeBron James\r\nLuka Doncic\r\nJames Harden\r\n\r\nMarcus Morris\r\nNikola Vucevic\r\nJimmy Buttler\r\nDomantas Sabonis\r\nTrae Young\r\nGiannis Antetokounmpo"
+  },
+  {
+    "id": "test_2",
+    "input": "R Ben Simmons 16.4 8.1 2.1 7.2 0.7 1\r\nR Jrue Holiday 19.6 4.5 1.6 6.9 0.4 2\r\nR Paul George 23.3 6.6 1.4 5.2 0.4 3\r\nR Blake Griffin 24.5 7.5 0.9 5.4 0.3 4\r\nR Andre Drummond 17.3 15.2 1.4 2.7 1.6 5\r\nV Trae Young 25.3 3.9 1.2 9.1 0.1 1\r\nV Buddy Hield 20.7 5.0 0.9 2.8 0.3 2\r\nV Brandon Ingram 23.8 6.1 0.9 4.2 0.6 3\r\nV Christian Wood 21.0 9.6 0.8 1.9 1.0 4\r\nV Myles Turner 12.7 6.8 0.5 1.2 2.2 5",
+    "output": "Rungtynės neįvyks"
+  },
+  {
+    "id": "test_3",
+    "input": "V Chris Paul 16.4 4.5 1.6 8.9 0.2 1\r\nR DeAaron Fox 25.2 3.8 1.5 7.2 0.2 1\r\nV Jaylen Brown 24.7 6.0 1.2 2.8 0.4 2\r\nR Zach LaVine 27.4 5.0 1.5 4.9 0.5 2\r\nV Tobias Harris 19.6 6.9 0.8 3.5 0.5 3\r\nR Gordon Hayward 17.5 6.7 1.1 4.1 0.3 3\r\nV John Collins 21.6 10.1 0.8 1.5 1.6 4\r\nR Kristaps Porzingis 20.1 9.5 0.7 1.8 2.0 4\r\nV DeAndre Ayton 18.2 11.5 0.7 1.9 1.5 5\r\nR Jonas Valanciunas 17.1 12.5 0.6 1.8 0.9 5",
+    "output": "Rungtynės neįvyks"
+  },
+  {
+    "id": "test_4",
+    "input": "V Russell Westbrook 27.2 7.9 1.7 7.0 0.4 1\r\nV CJ McCollum 22.8 4.2 0.9 4.0 0.3 2\r\nV Otto Porter 14.7 6.4 1.1 2.0 0.6 3\r\nV Serge Ibaka 15.4 8.2 0.5 1.3 1.1 4\r\nV Marc Gasol 12.0 6.3 0.9 3.4 1.3 5\r\nR Kemba Walker 20.4 3.9 0.8 5.0 0.2 1\r\nR Donovan Mitchell 24.2 4.4 1.0 4.3 0.2 2\r\nR Khris Middleton 20.9 6.2 0.9 4.1 0.1 3\r\nR Julius Randle 19.5 9.7 0.7 3.1 0.5 4\r\nR Clint Capela 13.9 12.7 0.7 1.5 1.9 5",
+    "output": "Rungtynės neįvyks"
+  },
+  {
+    "id": "test_5",
+    "input": "V Damian Lillard 29.8 4.2 1.0 8.0 0.2 1\r\nV Devin Booker 26.6 4.5 0.7 4.1 0.3 2\r\nV Giannis Antetokounmpo 29.5 13.6 1.0 5.6 1.0 3\r\nV Pascal Siakam 22.9 7.3 1.0 3.5 0.9 4\r\nV Nikola Jokic 24.4 10.8 1.4 7.3 0.7 5\r\nR Trae Young 25.3 4.4 0.9 9.3 0.1 1\r\nR Bradley Beal 30.5 4.2 1.2 4.5 0.4 2\r\nR Jimmy Butler 20.2 6.5 2.1 6.2 0.6 3\r\nR Bam Adebayo 18.7 10.4 1.1 5.1 1.3 4\r\nR Karl-Anthony Towns 24.8 11.7 0.8 4.4 1.2 5",
+    "output": "Pascal Siakam\r\nDevin Booker\r\nDamian Lillard\r\nNikola Jokic\r\nGiannis Antetokounmpo\r\n\r\nJimmy Butler\r\nBam Adebayo\r\nTrae Young\r\nBradley Beal\r\nKarl-Anthony Towns"
+  },
+  {
+    "id": "test_6",
+    "input": "V Stephen Curry 30.1 5.4 1.2 6.7 0.1 1\r\nV Klay Thompson 22.5 4.1 0.9 2.4 0.5 2\r\nV Kevin Durant 27.3 7.1 0.7 5.9 1.1 3\r\nV Draymond Green 8.6 7.9 1.4 7.0 0.8 4\r\nV Rudy Gobert 14.5 13.5 0.8 1.5 2.3 5\r\nR Kyrie Irving 27.4 4.8 1.3 6.4 0.2 1\r\nR James Harden 29.0 6.3 1.8 7.5 0.8 2\r\nR LeBron James 25.8 8.0 1.2 10.2 0.6 3\r\nR Anthony Davis 26.1 9.3 1.5 3.2 2.4 4\r\nR Joel Embiid 28.5 10.6 0.9 3.1 1.8 5",
+    "output": "Rungtynės neįvyks"
+  }
+]

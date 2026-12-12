@@ -105,7 +105,7 @@ export = {
                     const eofbit = l.members.eofbit;
                     const failbit = l.members.failbit;
                     //const badbit = l.members.badbit;
-                    if (eofbit.value) {
+                    if (eofbit.value || failbit.value || l.members.badbit.value) {
                         failbit.value = 1;
                         return l;
                     }
@@ -174,8 +174,18 @@ export = {
                     const eofbit = l.members.eofbit;
                     const failbit = l.members.failbit;
                     const buf = l.members.buf;
+                    // A chained extraction still calls us after an earlier >> failed.
+                    if (eofbit.value || failbit.value || l.members.badbit.value) {
+                        failbit.value = 1;
+                        return l;
+                    }
                     let char: InitArithmeticNumVariable;
                     while (true) {
+                        if (buf.index >= buf.pointee.values.length) {
+                            eofbit.value = 1;
+                            failbit.value = 1;
+                            return l;
+                        }
                         char = rt.expectValue(variables.arrayMember(buf.pointee, buf.index)) as InitArithmeticNumVariable;
                         if (char.value === 0) {
                             eofbit.value = 1;
@@ -193,8 +203,12 @@ export = {
                     while (!(whitespaceChars.includes(char.value))) {
                         memory.values.push(variables.arithmeticNum("I8", char.value, { array: memory, index: i }));
                         buf.index++;
-                        char = rt.expectValue(variables.arrayMember(buf.pointee, buf.index)) as InitArithmeticNumVariable;
                         i++;
+                        if (buf.index >= buf.pointee.values.length) {
+                            eofbit.value = 1;
+                            break;
+                        }
+                        char = rt.expectValue(variables.arrayMember(buf.pointee, buf.index)) as InitArithmeticNumVariable;
                         if (char.value === 0) {
                             eofbit.value = 1;
                             break;
