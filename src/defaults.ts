@@ -562,7 +562,11 @@ const defaultOpHandler: OpHandler[] = [
         default: function(rt, _templateType: [], l: ClassVariable, r: ClassVariable): ClassVariable {
             // default copy-assignment operator
             // can be overriden
-            Object.entries(r.members).map(([k, v]) => l.members[k] = variables.clone(rt, v, "SELF", false, true));
+            if (rt.typeMap[rt.domainString(l.t)]?.sourceClass && Object.values(l.members).some(member => member.isConst)) {
+                rt.raiseException("Copy assignment is deleted for a class with const data members");
+            }
+            const copy = variables.clone(rt, r, null, false, true);
+            Object.assign(l.members, copy.members);
             return l;
         } as CFunction3
     },

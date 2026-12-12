@@ -29,7 +29,7 @@ TranslationUnit
     ;
 
 ExternalDeclaration
-    = Namespace / TypedefDeclaration / FunctionDefinition / StructDeclaration / Declaration
+    = Namespace / TypedefDeclaration / ClassDeclaration / FunctionDefinition / StructDeclaration / Declaration
     ;
 
 Namespace
@@ -180,6 +180,36 @@ StructMemberDeclaration
   = a:DeclarationSpecifiers b:InitDeclaratorList SEMI {
     return addPositionInfo({type: 'StructMember', MemberType: a, Declarators: b });
   };
+
+ClassDeclaration
+    = kind:(CLASS / STRUCT) name:Identifier LWING members:ClassMember* RWING SEMI {
+        return addPositionInfo({type: 'ClassDeclaration', kind, name, members});
+    };
+
+ClassMember
+    = access:(PUBLIC / PRIVATE / PROTECTED) COLON {
+        return addPositionInfo({type: 'AccessSpecifier', access});
+    }
+    / name:Identifier LPAR params:ParameterTypeList RPAR
+      initializers:(COLON head:MemberInitializer tail:(COMMA item:MemberInitializer {return item;})* {return [head].concat(tail);})?
+      body:CompoundStatement {
+        return addPositionInfo({type: 'ConstructorDefinition', name, params, initializers: initializers || [], body});
+    }
+    / spec:DeclarationSpecifiers pointer:STAR? reference:AND? declarator:FunctionDirectDeclarator isConst:CONST?
+      body:(CompoundStatement / SEMI {return null;}) {
+        declarator.Pointer = pointer ? [[]] : null;
+        declarator.Reference = reference ? [[]] : undefined;
+        return addPositionInfo({type: 'MemberFunctionDefinition', spec, declarator, isConst: !!isConst, body});
+    }
+    / StructMemberDeclaration;
+
+MemberInitializer
+    = name:Identifier args:(LPAR values:Constructor RPAR {return values;}) {
+        return addPositionInfo({name, args, initializer: null});
+    }
+    / name:Identifier initializer:InitializerListExpr {
+        return addPositionInfo({name, args: null, initializer});
+    };
 
 DeclarationSpecifiers
     = a:(
@@ -428,7 +458,8 @@ StructInitializerList
 //-------------------------------------------------------------------------
 
 PrimaryExpression
-	= a:ScopedIdentifier {return addPositionInfo({type:'IdentifierExpression', Identifier:a});}
+	= THIS {return addPositionInfo({type:'IdentifierExpression', Identifier:'this'});}
+    / a:ScopedIdentifier {return addPositionInfo({type:'IdentifierExpression', Identifier:a});}
     / a:Constant {return addPositionInfo({type:'ConstantExpression', Expression:a});}
     / a:StringLiteral {return addPositionInfo({type:'StringLiteralExpression', value:a});}
     / LPAR a:Expression RPAR {return addPositionInfo({type:'ParenthesesExpression', Expression:a});}
@@ -801,6 +832,7 @@ Keyword
       / "break"
       / "case"
       / "char"
+      / "class"
       / "const"
       / "continue"
       / "decltype"
@@ -822,6 +854,9 @@ Keyword
       / "namespace"
       / "new"
       / "nullptr"
+      / "private"
+      / "protected"
+      / "public"
       / "register"
       / "restrict"
       / "return"
@@ -831,6 +866,7 @@ Keyword
       / "static"
       / "struct"
       / "switch"
+      / "this"
       / "true"
       / "typedef"
       / "union"

@@ -2,6 +2,7 @@ import { resolveIdentifier } from "./shared/string_utils";
 import { CRuntime, FunctionCallInstance, MemberMap, MemberObject, OpSignature, RuntimeScope } from "./rt";
 import { ClassType, ClassVariable, MaybeLeft, MaybeUnboundArithmeticVariable, ObjectType, PointerType, Variable, variables, MaybeUnboundVariable, InitIndexPointerVariable, FunctionType, ResultOrGen, Gen, MaybeLeftCV, Function, InitPointerVariable, PointerVariable, ArithmeticNumVariable, ArithmeticNumSig, ArithmeticBigSig, InitArithmeticBigVariable, InitArithmeticNumVariable, ArithmeticBigVariable, TrueIndexPointerVariable, NullptrVariable } from "./variables";
 import { createInitializerList } from "./initializer_list";
+import { ClassDeclaration, defineClass, construct, SourceClassInfo } from "./classes";
 
 const sampleGeneratorFunction = function*(): Generator<null, void, void> {
     return yield null;
@@ -588,6 +589,7 @@ export class Interpreter extends BaseInterpreter<InterpStatement> {
                 let basetype = rt.simpleType(s.DeclarationSpecifiers);
                 const pointer = s.Declarator.Pointer;
                 basetype = interp.buildRecursivePointerType(rt, pointer, basetype, 0);
+                if (s.Declarator.Reference && basetype !== "VOID") basetype = { ...basetype, lvHolder: "SELF" };
                 let ptl: XParameterTypeList | { ParameterList: [] };
                 let varargs;
                 if (s.Declarator.right instanceof Array) {
@@ -633,6 +635,36 @@ export class Interpreter extends BaseInterpreter<InterpStatement> {
                         rt.raiseException("Declaration error: Not yet implemented");
                     }
                     const rhs = dec.Declarator.right as DirectDeclaratorModifier[];
+                    if (type.t.sig === "CLASS") {
+                        let value: Variable;
+                        if (dec.Declarator.Reference) {
+                            if (!initSpec || initSpec.type !== "Initializer_expr") rt.raiseException("A reference requires an initializer");
+                            value = rt.unbound(yield* interp.visit(interp, (initSpec as XInitializerExpr).Expression));
+                            if (!variables.typesEqual(value.t, type.t) || value.lvHolder === null || (value.isConst && !isConst)) {
+                                rt.raiseException("Invalid class reference initializer");
+                            }
+                            if (isConst) value = { ...value, isConst: true } as Variable;
+                        } else {
+                            if (rhs.length) {
+                                if (rhs.length !== 1 || rhs[0].type as string !== "DirectDeclarator_modifier_Constructor") rt.raiseException("Unsupported class declarator");
+                                const args: Variable[] = [];
+                                for (const expression of (rhs[0] as any).Expressions) args.push(rt.unbound(yield* interp.visit(interp, expression)));
+                                value = yield* construct(rt, type.t, args);
+                            } else if (initSpec) {
+                                value = rt.unbound(yield* interp.visit(interp, initSpec, { typeHint: type.t }));
+                                if (!variables.typesEqual(value.t, type.t)) value = yield* construct(rt, type.t, [value]);
+                            } else value = yield* rt.defaultValue2(type.t, "SELF", rt.scope.length <= 1);
+                            if (!rt.typeMap[rt.domainString(type.t)]?.sourceClass || (initSpec?.type === "Initializer_expr" && value.lvHolder !== null)) {
+                                value = variables.clone(rt, value, "SELF", isConst, true);
+                            } else {
+                                (value as any).lvHolder = "SELF";
+                                (value as any).isConst = isConst;
+                            }
+                        }
+                        rt.defVar(name, value);
+                        i++;
+                        continue;
+                    }
                     for (const modifier of rhs.reverse()) {
                         if (modifier.type === "DirectDeclarator_modifier_array") {
                             if (modifier.Modifier.length > 0) {
@@ -798,6 +830,9 @@ export class Interpreter extends BaseInterpreter<InterpStatement> {
                     }
                 }
             },
+            *ClassDeclaration(interp, s: ClassDeclaration) {
+                yield* defineClass(interp, s);
+            },
             *Initializer_expr(interp, s: XInitializerExpr, param): Gen<Variable> {
                 ({
                     rt
@@ -856,6 +891,15 @@ export class Interpreter extends BaseInterpreter<InterpStatement> {
                     rt
                 } = interp);
                 const typeHint = param.typeHint ?? null;
+                if (typeHint?.sig === "CLASS") {
+                    const sourceClass = rt.typeMap[rt.domainString(typeHint)]?.sourceClass as SourceClassInfo | undefined;
+                    if (sourceClass) {
+                        if (sourceClass.aggregate) return yield* sourceClass.initializeAggregate(s.Initializers);
+                        const args: Variable[] = [];
+                        for (const item of s.Initializers) args.push(rt.unbound(yield* interp.visit(interp, item, {})));
+                        return yield* construct(rt, typeHint, args);
+                    }
+                }
                 const ptrTypeHint = typeHint !== null ? variables.asPointerType(typeHint) : null;
                 if (ptrTypeHint !== null && ptrTypeHint.pointee.sig === "FUNCTION") {
                     rt.raiseException("Initialiser list error: Cannot declare array of functions (perhaps you meant array of function pointers?)");
@@ -1526,13 +1570,9 @@ export class Interpreter extends BaseInterpreter<InterpStatement> {
             IdentifierExpression(interp, s: XIdentifierExpression, param: { functionArgs?: MaybeLeftCV<ObjectType>[] }) {
                 ({ rt } = interp);
 
-                const globalScope = rt.scope.find((scope) => scope.$name === "{global}");
-                const currentScope = rt.scope[rt.scope.length - 1];
-                const declarationScope = rt.scope.slice().reverse().find((scope, idx) => scope.$name.includes("function") && rt.scope[idx + 1].$name === "CompoundStatement") || ({ variables: {} }) as RuntimeScope;
-
                 const varname = resolveIdentifier(s.Identifier);
                 if (param.functionArgs === undefined) {
-                    return rt.readScopedVar(currentScope, varname) || rt.readScopedVar(declarationScope, varname) || (globalScope !== undefined && rt.readScopedVar(globalScope, varname)) || rt.getFromNamespace(varname) || rt.readVarOrFunc(varname);
+                    return rt.tryReadVar(varname) ?? rt.getFromNamespace(varname) ?? rt.readVarOrFunc(varname);
                 } else {
                     const funvar = rt.tryReadVar(varname);
                     if (funvar !== null) {
@@ -1571,7 +1611,7 @@ export class Interpreter extends BaseInterpreter<InterpStatement> {
                 let args: Variable[] = yield* (function*() {
                     const result = [];
                     for (const e of s.args) {
-                        const thisArg = yield* interp.visit(interp, e, param);
+                        const thisArg = yield* interp.visit(interp, e, {});
                         if (thisArg === "VOID") {
                             rt.raiseException("Method invocation error: Expected a non-void value in parameter");
                         }
@@ -1579,13 +1619,26 @@ export class Interpreter extends BaseInterpreter<InterpStatement> {
                     }
                     return result;
                 }).call(this);
-                if (s.Expression.type === "PostfixExpression_MemberAccess") {
-                    // TODO: optimise (remove double visitation)
-                    const holderClass = variables.asClass(rt.unbound(yield* interp.visit(interp, s.Expression.Expression, {})));
-                    if (holderClass === null) {
-                        rt.raiseException("Method invocation error: Could not visit holder class");
+                if (s.Expression.type === "PostfixExpression_MemberAccess" || s.Expression.type as string === "PostfixExpression_MemberPointerAccess") {
+                    const expression = s.Expression as XPostfixExpression_MemberAccess;
+                    let holder = rt.unbound(yield* interp.visit(interp, expression.Expression, {}));
+                    if (expression.type as string === "PostfixExpression_MemberPointerAccess") {
+                        const pointer = variables.asInitPointer(holder) ?? rt.raiseException("Method invocation requires a pointer to an object");
+                        holder = rt.unbound(variables.deref(pointer as InitPointerVariable<Variable>) as MaybeUnboundVariable);
                     }
-                    args = [holderClass, ...args];
+                    let object = variables.asClass(holder) ?? rt.raiseException("Method invocation requires a class/struct object");
+                    if (object.lvHolder === null) (object as any).lvHolder = "SELF";
+                    const call = rt.getFuncByParams(object.t, expression.member, [object, ...args], []);
+                    return yield* rt.invokeCall(call, [], object, ...args);
+                }
+                if (s.Expression.type === "IdentifierExpression") {
+                    const name = resolveIdentifier(s.Expression.Identifier);
+                    if (rt.typeMap[name]?.sourceClass) return yield* construct(rt, variables.classType(name, [], null), args);
+                    const object = rt.methodThis();
+                    if (object && rt.typeMap[rt.domainString(object.t)].functionDB.functions[name]) {
+                        const call = rt.getFuncByParams(object.t, name, [object, ...args], []);
+                        return yield* rt.invokeCall(call, [], object, ...args);
+                    }
                 }
                 const ret: Variable | FunctionCallInstance = yield* interp.visit(interp, s.Expression, { functionArgs: args });
 

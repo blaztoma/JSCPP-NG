@@ -305,6 +305,10 @@ export type CastAction = {
     ops: ParseFunctionMatchInnerResult
     targetSig: string[]
 } | {
+    type: "LIST_CTOR",
+    ops: ParseFunctionMatchInnerResult,
+    targetSig: string[],
+} | {
     type: "MEMBERTYPE",
     ops: ParseFunctionMatchInnerResult
 };
@@ -314,7 +318,7 @@ export type CastAction = {
 export type ImplicitConversionTable = { [dst: string]: { [src: string]: ImplicitConversionResult } };
 export type ImplicitConversionResult = { fnsig: string, domain: string };
 
-export type ListConversionTable = { [identifier: string]: { dst: string[], src: string[][] } };
+export type ListConversionTable = { [identifier: string]: { dst: string[], src: string[][], initializerListConstructor?: boolean } };
 export type MemberTypeInfo = {
     src: string[],
     dst: string[]
@@ -653,7 +657,20 @@ function parseFunctionMatchInner(parser: LLParser, scope: NonTerm, pair: Functio
                                 pair.subtype = tmpSubRadical;
                                 pair.supertype = tmpSuperRadical;
                             }
-                            if (superParamInline.startsWith("CLASS initializer_list < ") && subParamInline.startsWith("CLASS __list_prototype < ")) {
+                            if (superParamArray[0] === "CLASS" && ct.list[superParamArray[1]]?.initializerListConstructor && subParamInline.startsWith("CLASS __list_prototype < ")) {
+                                const listType = [...superParamArray];
+                                listType[1] = "initializer_list";
+                                const conversion = parseFunctionMatch(parser,
+                                    ["FUNCTION", "VOID", "(", ...subParamArray, ")"],
+                                    ["FUNCTION", "VOID", "(", ...listType, ")"], ct, []);
+                                if (conversion) {
+                                    retv = null;
+                                    valueAction = "CAST";
+                                    result.castActions.push({ index: pair.firstLevelParamBreadth, cast: { type: "LIST_CTOR", ops: conversion, targetSig: superParamArray } });
+                                    pair.subtype = tmpSubRadical;
+                                    pair.supertype = tmpSuperRadical;
+                                }
+                            } else if (superParamInline.startsWith("CLASS initializer_list < ") && subParamInline.startsWith("CLASS __list_prototype < ")) {
                                 pair.subtype = pair.subtype.slice(2);
                                 const supertype = pair.supertype.slice(2);
                                 pair.supertype = pair.supertype.slice(2);
@@ -685,13 +702,17 @@ function parseFunctionMatchInner(parser: LLParser, scope: NonTerm, pair: Functio
                                 }
                                 if (retv !== false) {
                                     if (postSupertype === null || postSuperwc === null) {
-                                        throw new Error("Typecheck: Not yet implemented (empty list)");
+                                        // Empty lists work when the element type is already known.
+                                        if (parseToObjectType(parser, superParamArray) === null) return;
+                                        pair.supertype = tmpSuperRadical;
+                                        pair.subtype = tmpSubRadical;
+                                    } else {
+                                        pair.supertype = postSupertype.slice(1);
+                                        pair.superwc = postSuperwc;
+                                        pair.subtype = pair.subtype.slice(1);
                                     }
-                                    pair.supertype = postSupertype.slice(1);
-                                    pair.superwc = postSuperwc;
-                                    pair.subtype = pair.subtype.slice(1);
                                     valueAction = "CAST";
-                                    result.castActions.push({ index: pair.firstLevelParamBreadth, cast: { type: "LIST", isInitList: true, ops: listOps, targetSig: [] } });
+                                    result.castActions.push({ index: pair.firstLevelParamBreadth, cast: { type: "LIST", isInitList: true, ops: listOps, targetSig: superParamArray } });
                                 }
                             } else if (subParamInline.startsWith("CLASS __list_prototype < ") && superParamArray[0] === "CLASS" && superParamArray[1] in ct.list) {
                                 const xsuperData = preparse(ct.list[superParamArray[1]].dst);

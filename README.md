@@ -13,6 +13,13 @@ We are using this project to create learning courses for Moodle and FGPE++ frame
 * NodeJS
 * A modern browser
 
+## Source-defined classes
+
+The interpreter supports a first subset of `class` and `struct` definitions,
+including inline constructors and methods, access control, `this`, and object
+values/references in vectors. See [class support and validation](docs/class-support.md)
+for the supported syntax, current limits, and regression commands.
+
 ## Main API: `JSCPP.run(code, input, config)`:
 
 - **code**: *string* The C++ source code to be interpreted.

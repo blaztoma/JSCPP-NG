@@ -6,7 +6,7 @@ import { fromUtf8CharArray, toUtf8CharArray } from "./utf8";
 import { sizeUntil } from './shared/string_utils';
 import * as typecheck from './typecheck';
 import * as ios_base from './shared/ios_base';
-import { InitializerListVariable } from './initializer_list';
+import { createInitializerList, InitializerListVariable } from './initializer_list';
 export type Specifier = "const" | "inline" | "_stdcall" | "extern" | "static" | "auto" | "register";
 
 export interface IncludeModule {
@@ -90,6 +90,7 @@ export interface Member {
 
 export interface RuntimeScope {
     "$name": string;
+    thisObject?: ClassVariable;
     variables: {
         [name: string]: Variable;
     };
@@ -121,10 +122,18 @@ export function mergeConfig(a: any, b: any) {
 export interface FunctionSymbol {
     type: string[],
     target: CFunction | null,
+    access?: { owner: ClassType, visibility: "public" | "private" | "protected", name: string },
 }
 
 
 export type TypeHandlerMap = {
+    sourceClass?: {
+        aggregate: boolean,
+        fieldAccess: Record<string, "public" | "private" | "protected">,
+        initializeValues?: (values: Variable[]) => Gen<ClassVariable>,
+        defaultInitialize?: (zero: boolean) => Gen<ClassVariable>,
+    };
+    ownedArrayMembers?: string[];
     functionDB: TypeLookup;
     functionsByID: FunctionSymbol[];
     memberObjectListCreator: MemberObjectListCreator;
@@ -603,7 +612,10 @@ export class CRuntime {
             const domainName: string = this.domainString(lc.t);
             if (domainName in this.typeMap) {
                 if (identifier in lc.members) {
-                    return lc.members[identifier];
+                    const visibility = this.typeMap[domainName].sourceClass?.fieldAccess[identifier];
+                    if (visibility) this.checkAccess(lc.t, identifier, visibility);
+                    const member = lc.members[identifier];
+                    return lc.isConst ? { ...member, isConst: true } as Variable : member;
                 } else {
                     this.raiseException(`type '${this.makeTypeString(lc.t)}' does not have a member called '${identifier}'`);
                 }
@@ -614,6 +626,24 @@ export class CRuntime {
             this.raiseException("only a class or struct can have members");
         }
     };
+
+    methodThis(): ClassVariable | null {
+        for (let i = this.scope.length - 1; i >= 0; i--) {
+            if (this.scope[i].$name.startsWith("function ")) return this.scope[i].thisObject ?? null;
+        }
+        return null;
+    }
+
+    checkAccess(owner: ClassType, name: string, visibility: string): void {
+        const receiver = this.methodThis();
+        if (visibility !== "public" && (!receiver || !variables.typesEqual(receiver.t, owner))) {
+            this.raiseException(`Member '${owner.identifier}::${name}' is ${visibility}`);
+        }
+    }
+
+    checkFunctionAccess(fn: FunctionSymbol): void {
+        if (fn.access) this.checkAccess(fn.access.owner, fn.access.name, fn.access.visibility);
+    }
 
     stdio(): Stdio {
         if (this.config.stdio === undefined) {
@@ -675,8 +705,7 @@ export class CRuntime {
                         if (args[i].isConst && !argTypes[i].isConst) {
                             rt.raiseException("Cannot pass a const-value where a volatile value is required")
                         } else if (!args[i].isConst && argTypes[i].isConst) {
-                            args[i] = variables.clone(rt, args[i], args[i].lvHolder, false);
-                            (args[i] as any).isConst = true;
+                            args[i] = { ...args[i], isConst: true } as Variable;
                         }
                         rt.defVar(argName, args[i]);
                     });
@@ -700,6 +729,9 @@ export class CRuntime {
                         if (ret instanceof Array && (ret[0] === "return")) {
                             const castYield = rt.cast(retType.t, rt.expectValue(ret[1]));
                             ret = asResult(castYield) ?? (yield* castYield as Gen<InitVariable>);
+                            if (retType.lvHolder === null && ret.t.sig === "CLASS") {
+                                ret = variables.clone(rt, ret, null, false);
+                            }
                         } else if (name === "main") {
                             ret = variables.arithmeticNum("I32", 0, null);
                         } else {
@@ -783,6 +815,7 @@ export class CRuntime {
                             this.raiseException("Implicit cast via constructor: Failed to cast (expected a match)");
                         }
                         const fncall = this.typeMap[castAction.cast.domain].functionsByID[fnid];
+                        this.checkFunctionAccess(fncall);
                         if (fncall.target === null) {
                             this.raiseException("Implicit cast via constructor: Constructor is defined but no implementation is found");
                         }
@@ -800,6 +833,16 @@ export class CRuntime {
                 case "FNPTR":
                     args[castAction.index] = variables.directPointer(args[castAction.index], "SELF", false);
                     break;
+                case "LIST_CTOR": {
+                    const converted = [args[castAction.index]];
+                    yield* this.convertParams(castAction.cast.ops, [], converted);
+                    const target = typecheck.parseToObjectType(this.parser, castAction.cast.targetSig);
+                    if (!target || target.sig !== "CLASS") this.raiseException("Invalid list constructor target");
+                    const classType = target as ClassType;
+                    const ctor = this.getFuncByParams(classType, "o(_ctor)", converted, [castAction.cast.targetSig]);
+                    args[castAction.index] = this.unbound((yield* this.invokeCall(ctor, [classType], ...converted) as Gen<MaybeUnboundVariable>));
+                    break;
+                }
                 case "MEMBERTYPE":
                     const innerList = [args[castAction.index]];
                     yield* this.convertParams(castAction.cast.ops, [], innerList);
@@ -820,7 +863,12 @@ export class CRuntime {
                         yield* this.convertParams(castAction.cast.ops, [], listArgs);
                         if (castAction.cast.isInitList) {
                             if (listArgs.length === 0) {
-                                this.raiseException("Implicit object from list construction: Not yet implemented");
+                                const listType = typecheck.parseToObjectType(this.parser, castAction.cast.targetSig);
+                                if (!listType || listType.sig !== "CLASS" || listType.templateSpec.length !== 1) {
+                                    this.raiseException("Cannot deduce the element type of an empty initializer list");
+                                }
+                                args[castAction.index] = createInitializerList<Variable>((listType as ClassType).templateSpec[0], []);
+                                break;
                             }
                             const childType: ObjectType = listArgs[0].t;
                             const memory = variables.arrayMemory<Variable>(childType, []);
@@ -853,6 +901,11 @@ export class CRuntime {
                             if (constructedClassType !== null) {
                                 if (!(constructedClassType.identifier in this.typeMap)) {
                                     this.raiseException(`Implicit object from list construction: Unknown class '${constructedClassType.identifier}'`);
+                                }
+                                const sourceClass = this.typeMap[constructedClassType.identifier].sourceClass;
+                                if (sourceClass?.aggregate && sourceClass.initializeValues) {
+                                    args[castAction.index] = yield* sourceClass.initializeValues(listArgs);
+                                    break;
                                 }
                                 const dataMemberNames = this.typeMap[constructedClassType.identifier].dataMemberNames;
                                 if (dataMemberNames.length < listArgs.length) {
@@ -907,6 +960,7 @@ export class CRuntime {
     }
 
     *invokeCall(callInst: FunctionCallInstance, templateArgs: ObjectType[], ...args: Variable[]): ResultOrGen<MaybeUnboundVariable | "VOID"> {
+        this.checkFunctionAccess(callInst.target);
         if (callInst.target.target === null) {
             this.raiseException("Function is defined but no implementation is found");
         }
@@ -952,7 +1006,7 @@ export class CRuntime {
                 this.raiseException(`Reimplementation of function '${domainInlineSig}::${name}' of type '${fnsig.inline}'.`)
             }
         } else {
-            if (this.varAlreadyDefined(name)) {
+            if (typeof domain === "string" && this.varAlreadyDefined(name)) {
                 if (!(typeof domain === "string" && name in this.scope[0].variables && variables.asFunction(this.scope[0].variables[name]) !== null)) {
                     if (typeof domain === "string" && name in this.scope[0].variables) {
                         this.raiseException(`Global function '${name}' is already declared as a non-function variable of type ${this.makeTypeStringOfVar(this.scope[0].variables[name])}.`)
@@ -1038,6 +1092,10 @@ export class CRuntime {
             const vc = this.scope[i];
             if (varname in vc.variables) {
                 return vc.variables[varname];
+            }
+            if (vc.$name.startsWith("function ")) {
+                if (vc.thisObject && varname in vc.thisObject.members) return this.getMember(vc.thisObject, varname);
+                return this.readScopedVar(this.scope[0], varname) ?? null;
             }
             i--;
         }
@@ -1816,6 +1874,19 @@ export class CRuntime {
             if (!(domainName in this.typeMap)) {
                 this.raiseException(`Could not resolve a class named '${domainName}'`)
             }
+            if (this.typeMap[domainName].sourceClass) {
+                const initialize = this.typeMap[domainName].sourceClass!.defaultInitialize;
+                if (initialize) {
+                    const object = yield* initialize(zeroInitialise);
+                    (object as any).lvHolder = lvHolder;
+                    return object as VElem;
+                }
+                const call = this.getFuncByParams(classType, "o(_ctor)", [], []);
+                const result = yield* this.invokeCall(call, []);
+                const object = this.expectValue(result as MaybeUnboundVariable);
+                (object as any).lvHolder = lvHolder;
+                return object as VElem;
+            }
             const fnid = this.typeMap[domainName].functionDB.matchExactOverload("o(_stub)", "FUNCTION Return ( )");
             if (fnid !== -1 && this.typeMap[domainName].functionsByID[fnid].target !== null) {
                 const retvYield = (this.typeMap[domainName].functionsByID[fnid].target as CFunction)(this, [type]) as ResultOrGen<InitClassVariable>;
@@ -1826,9 +1897,10 @@ export class CRuntime {
                 this.raiseException(`Could not find a stub-constructor for class/struct named '${classType.identifier}'`)
             }
         } else if ((pointerType = variables.asPointerType(type)) !== null) {
-            // TODO: zero-initialise as nullptr_t
             if (pointerType.sizeConstraint === null) {
-                return variables.uninitPointer(pointerType.pointee, null, lvHolder as LValueHolder<PointerVariable<PointeeVariable>>, false) as VElem;
+                return (zeroInitialise
+                    ? { t: pointerType, state: "INIT", subtype: "DIRECT", pointee: null, lvHolder, isConst: false }
+                    : variables.uninitPointer(pointerType.pointee, null, lvHolder as LValueHolder<PointerVariable<PointeeVariable>>, false)) as VElem;
             } else if (pointerType.sizeConstraint < 0) {
                 // negative sizeConstraint value is reserved for occasions when the variable is a sized array but array size expression is not given.
                 // e.g.: int a[] = { 3, 4, 5 };

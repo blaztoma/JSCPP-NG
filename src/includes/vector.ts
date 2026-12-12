@@ -39,6 +39,9 @@ export = {
             ["reference"]: [{ src: vectorSig, dst: ["LREF", "?0"] }],
         });
 
+        rt.typeMap.vector.ownedArrayMembers = ["_ptr"];
+        rt.ct.list.vector.initializerListConstructor = true;
+
         const ctorHandlers: common.OpHandler[] = [
             {
                 op: "o(_ctor)",
@@ -99,7 +102,7 @@ export = {
                     // NOTE: This constructor is marked as explicit in standard C++
                     const thisType = variables.classType("vector", [(templateTypes[0] as VectorType<ObjectType>).templateSpec[0]], null) as VectorType<ObjectType>;
                     const vec = (yield* rt.defaultValue2(thisType, "SELF")) as VectorVariable<Variable>;
-                    yield* _grow(rt, vec, count.value);
+                    yield* _grow(rt, vec, count.value, true);
                     // Proceed. _grow fills the array with default members already.
                     return vec;
                 }
@@ -135,7 +138,7 @@ export = {
             rt.regFunc(ctorHandler.default, variables.classType("vector", [], null), ctorHandler.op, rt.typeSignature(ctorHandler.type), [-1], null);
         }
 
-        function* _grow(rt: CRuntime, vec: VectorVariable<Variable>, amount: number): Gen<void> {
+        function* _grow(rt: CRuntime, vec: VectorVariable<Variable>, amount: number, initialize = false): Gen<void> {
             const _sz: number = vec.members._sz.value;
             const _cap: number = vec.members._cap.value;
             if (_sz + amount > _cap) {
@@ -148,13 +151,16 @@ export = {
                 for (let i = 0; i < _sz; i++) {
                     newMemory.values.push(variables.clone(rt, rt.unbound(variables.arrayMember(vec.members._ptr.pointee, i) as MaybeUnboundVariable), { array: newMemory, index: i }, false, true));
                 }
-                for (let i = _sz; i < newcap; i++) {
-                    const defaultYield = rt.defaultValue2(_pointeeType, { array: newMemory, index: i });
-                    const defaultVar = asResult(defaultYield) ?? (yield* defaultYield as Gen<Variable>);
-                    newMemory.values.push(defaultVar);
-                }
                 vec.members._ptr.pointee = newMemory;
                 vec.members._cap.value = newcap;
+            }
+            // Capacity is raw storage. Only size construction creates new objects;
+            // push_back/insert will copy their supplied values into the new slots.
+            if (initialize) {
+                const memory = vec.members._ptr.pointee;
+                for (let i = _sz; i < _sz + amount; i++) {
+                    memory.values[i] = yield* rt.defaultValue2(memory.objectType, { array: memory, index: i }, true);
+                }
             }
             vec.members._sz.value += amount;
 
@@ -311,7 +317,7 @@ export = {
                     pos.pointee = pointee;
                     const _sz: number = vec.members._sz.value;
                     for (let i = _sz - 1; i - tailSize >= Math.max(pos.index, 0); i--) {
-                        const lvHolder = pointee.values[i].lvHolder;
+                        const lvHolder = { array: pointee, index: i };
                         pointee.values[i] = { 
                             ...pointee.values[i - tailSize],
                             lvHolder

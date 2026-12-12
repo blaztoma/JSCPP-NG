@@ -25,6 +25,7 @@ export = {
             }
         }) as (rt: CRuntime, x: ClassVariable) => string);
 
+        rt.typeMap.string.ownedArrayMembers = ["_ptr"];
         rt.addToNamespace("std::string", "npos", variables.arithmeticNum("I32", -1, "SELF", true), true);
 
         function cmpOverloads(op: OpSignature, fn: (strcmpRetv: number) => boolean): common.OpHandler[] {
@@ -81,7 +82,8 @@ export = {
                 op: "o(_=_)",
                 type: "FUNCTION LREF CLASS string < > ( LREF CLASS string < > CLREF CLASS string < > )",
                 default(rt: CRuntime, _templateTypes, ...args: Variable[]): StringVariable {
-                    const [l, r] = args as [StringVariable, StringVariable];
+                    const [l, source] = args as [StringVariable, StringVariable];
+                    const r = variables.clone(rt, source, null, false);
                     l.members._size.value = r.members._size.value;
                     const rptr = variables.asTrueIndexPointerOfElem(r.members._ptr, variables.uninitArithmeticNum("I8", null));
                     if (rptr === null) {

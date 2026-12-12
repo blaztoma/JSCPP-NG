@@ -32,6 +32,9 @@
     "debugger-test": "mocha --require ts-node/register unit-tests/test-debugger.ts --bail",
     "unit-test": "mocha --require ts-node/register unit-tests/test.ts --bail",
     "fstream-test": "node --test unit-tests/ifstream-eof.test.cjs",
+    "class-test": "node --test unit-tests/class-support.test.cjs",
+    "class-native-check": "node util/compareClassSupport.cjs",
+    "runtime-test": "node --test unit-tests/*.test.cjs",
     "integration-test": "mocha --require ts-node/register integration-tests/test.ts --bail",
     "test": "npx concurrently 'npm:*-test'"
   },

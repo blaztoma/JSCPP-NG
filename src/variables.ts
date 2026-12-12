@@ -534,7 +534,18 @@ export const variables = {
             "CLASS": (__lvHolder) => {
                 const _lvHolder = __lvHolder as LValueHolder<InitClassVariable>
                 const x = object as InitClassVariable;
-                const members = Object.fromEntries(Object.entries(x.members).map(([k, v]: [string, Variable]) => [k, variables.clone(rt, v, "SELF", false, true)]));
+                const members = Object.fromEntries(Object.entries(x.members).map(([k, v]: [string, Variable]) => [k, variables.clone(rt, v, "SELF", v.isConst, true)]));
+                // Library containers own their backing storage; ordinary C++ pointers do not.
+                for (const name of rt.typeMap[rt.domainString(x.t)]?.ownedArrayMembers ?? []) {
+                    const pointer = variables.asTrueIndexPointer(x.members[name]);
+                    if (pointer) {
+                        const memory = variables.arrayMemory<Variable>(pointer.t.pointee, []);
+                        pointer.pointee.values.forEach((value, index) => {
+                            memory.values.push(variables.clone(rt, value, { array: memory, index }, false, true));
+                        });
+                        members[name] = variables.indexPointer(memory, pointer.index, pointer.t.sizeConstraint !== null, "SELF");
+                    }
+                }
                 return variables.class(x.t, members, _lvHolder, isConst);
             },
             "FUNCTION": (_lvHolder) => {
